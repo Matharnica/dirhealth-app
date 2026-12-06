@@ -40,11 +40,12 @@ namespace DirHealth.Tests;
 /// (popup) and ItemContainerStyles of lists without an ItemTemplate are not instantiated either.
 /// Needs the WindowsDesktop runtime → runs in CI only.
 /// </summary>
+[Collection(WpfUiCollection.Name)]
 public class ViewSmokeTests(ITestOutputHelper output)
 {
     private static readonly object Gate = new();
 
-    private static void OnSta(Action action)
+    internal static void OnSta(Action action)
     {
         ExceptionDispatchInfo? error = null;
         var t = new Thread(() =>
@@ -59,7 +60,7 @@ public class ViewSmokeTests(ITestOutputHelper output)
     }
 
     // Application resources as App.xaml defines them, without App's startup/crash dialogs.
-    private static void EnsureResources()
+    internal static void EnsureResources()
     {
         lock (Gate)
         {
