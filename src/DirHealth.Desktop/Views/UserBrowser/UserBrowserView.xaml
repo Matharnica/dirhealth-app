@@ -24,6 +24,16 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- Same for the export: "Export" instead of "Export CSV" in the narrow column, so the
+             title does not wrap at 1100×700 (all formats stay in the drop-down) -->
+        <Style x:Key="ExportSplit" TargetType="comp:SplitButton" BasedOn="{StaticResource {x:Type comp:SplitButton}}">
+            <Setter Property="Content" Value="Export CSV" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowDetail}" Value="True">
+                    <Setter Property="Content" Value="Export" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -67,7 +77,7 @@
                                 AutomationProperties.Name="Refresh users" />
                         <!-- One export (design review M2): quick CSV of the filtered rows; the menu holds
                              every format and the ADRecon-style export with opt-in columns (S14-4) -->
-                        <comp:SplitButton x:Name="ExportButton" Margin="8,0,0,0" Content="Export CSV"
+                        <comp:SplitButton x:Name="ExportButton" Margin="8,0,0,0" Style="{StaticResource ExportSplit}"
                                           DropDownLabel="More export formats"
                                           Command="{Binding Table.ExportFilteredCommand}"
                                           ToolTip="{Binding Table.ExportFilteredLabel}">
@@ -132,8 +142,9 @@
 
             <Grid Grid.Row="3" Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MaxWidth="420" />
-                    <ColumnDefinition Width="180" />
+                    <!-- min widths keep search + status usable in the narrow column next to the detail -->
+                    <ColumnDefinition Width="3*" MinWidth="150" MaxWidth="420" />
+                    <ColumnDefinition Width="2*" MinWidth="110" MaxWidth="180" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <comp:SearchBox Grid.Column="0" Margin="0,0,8,0"
@@ -166,7 +177,7 @@
         </Border>
 
         <!-- User detail (S15-4: shared view, also used by the search) -->
-        <Border x:Name="DetailPanel" Grid.Column="1" Width="480" Margin="24,20,24,20"
+        <Border x:Name="DetailPanel" Grid.Column="1" Width="480" Margin="16,20,24,20"
                 Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}">
             <detail:UserDetailView DataContext="{Binding Detail}" />
         </Border>

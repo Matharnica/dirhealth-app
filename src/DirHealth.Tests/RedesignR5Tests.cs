@@ -418,7 +418,11 @@ public partial class UiPreviewTests
 
                         var header = Find<PageHeader>(view, _ => true).SingleOrDefault();
                         if (header is null) problems.Add($"{viewName} {w}x{h}: no PageHeader");
-                        else CheckVisible(shell, (FrameworkElement)header.Template.FindName("PART_Title", header), view, $"{viewName} title {w}x{h}", problems);
+                        else
+                        {
+                            CheckVisible(shell, (FrameworkElement)header.Template.FindName("PART_Title", header), view, $"{viewName} title {w}x{h}", problems);
+                            CheckOneLine(header, $"{viewName} title {w}x{h}", problems);
+                        }
 
                         var export = Find<SplitButton>(view, _ => true).ToList();
                         if (export.Count != 1) problems.Add($"{viewName} {w}x{h}: {export.Count} export split buttons, expected 1");
@@ -444,10 +448,13 @@ public partial class UiPreviewTests
                     CheckVisible(shell, (FrameworkElement)users.FindName("DetailPanel"), shell, $"user detail panel {w}x{h}", problems);
                     var userHeader = Find<PageHeader>(users, _ => true).Single();
                     CheckVisible(shell, (FrameworkElement)userHeader.Template.FindName("PART_Title", userHeader), users, $"users title with detail {w}x{h}", problems);
+                    CheckOneLine(userHeader, $"users title with detail {w}x{h}", problems);
 
                     Show(app, shell, new Scene("computer-detail", m.ComputerBrowser, () => m.ComputerBrowser.Table.SelectedItem = d.FeaturedComputer), w, h);
                     var comps = Find<FrameworkElement>(shell, e => e.GetType().Name == "ComputerBrowserView").Single();
                     CheckVisible(shell, (FrameworkElement)comps.FindName("DetailPanel"), shell, $"computer detail panel {w}x{h}", problems);
+                    var compHeader = Find<PageHeader>(comps, _ => true).Single();
+                    CheckOneLine(compHeader, $"computers title with detail {w}x{h}", problems);
                 }
 
                 // H4: the three time-range options of the timeline are visible
@@ -475,6 +482,14 @@ public partial class UiPreviewTests
             }
         });
         Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    /// <summary>A page title that wraps ("Comput|ers") is visible but broken — one line only.</summary>
+    private static void CheckOneLine(PageHeader header, string what, List<string> problems)
+    {
+        if (header.Template.FindName("PART_Title", header) is TextBlock title
+            && title.ActualHeight > title.FontSize * title.FontFamily.LineSpacing * 1.5)
+            problems.Add($"{what}: wraps onto more than one line ({title.ActualHeight:0} px high)");
     }
 
     private static bool InsideDetail(DependencyObject element, DependencyObject view)

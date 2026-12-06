@@ -24,6 +24,16 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- Same for the export: "Export" instead of "Export CSV" in the narrow column, so the
+             title does not wrap at 1100×700 (all formats stay in the drop-down) -->
+        <Style x:Key="ExportSplit" TargetType="comp:SplitButton" BasedOn="{StaticResource {x:Type comp:SplitButton}}">
+            <Setter Property="Content" Value="Export CSV" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowDetail}" Value="True">
+                    <Setter Property="Content" Value="Export" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
     <Grid>
         <!-- MinWidth 320 (was 420): list 320 + detail 460 + margins 48 must fit the 842 px content
@@ -65,7 +75,7 @@
                                 IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBool}}"
                                 ToolTip="Read the computer accounts again from Active Directory"
                                 AutomationProperties.Name="Refresh computers" />
-                        <comp:SplitButton x:Name="ExportButton" Margin="8,0,0,0" Content="Export CSV"
+                        <comp:SplitButton x:Name="ExportButton" Margin="8,0,0,0" Style="{StaticResource ExportSplit}"
                                           DropDownLabel="More export formats"
                                           Command="{Binding Table.ExportFilteredCommand}"
                                           ToolTip="{Binding Table.ExportFilteredLabel}">
@@ -128,9 +138,16 @@
                 </comp:KpiTile>
             </UniformGrid>
 
-            <comp:SearchBox Grid.Row="3" x:Name="FilterBox" Width="360" HorizontalAlignment="Left" Margin="0,0,0,8"
-                            Placeholder="Filter by name or operating system"
-                            Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+            <!-- up to 360 wide, but never wider than the list column (narrow while the detail is open) -->
+            <Grid Grid.Row="3" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="360" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <comp:SearchBox x:Name="FilterBox"
+                                Placeholder="Filter by name or operating system"
+                                Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
 
             <!-- S15-6: local quick filters (narrow the loaded list, no new query) -->
             <WrapPanel Grid.Row="4" Margin="0,0,0,6">
@@ -151,7 +168,7 @@
         </Border>
 
         <!-- Right: Detail panel -->
-        <Border x:Name="DetailPanel" Grid.Column="1" Width="460" Margin="24,20,24,20"
+        <Border x:Name="DetailPanel" Grid.Column="1" Width="460" Margin="16,20,24,20"
                 Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}">
             <detail:ComputerDetailView DataContext="{Binding Detail}" />
         </Border>
