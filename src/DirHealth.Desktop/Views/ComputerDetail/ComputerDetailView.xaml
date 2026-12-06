@@ -49,8 +49,8 @@
                    Visibility="{Binding WmiError, Converter={StaticResource StringToVisibility}}" />
 
         <!-- Tabs -->
-        <TabControl Background="Transparent" BorderThickness="0,1,0,0"
-                    BorderBrush="{DynamicResource BorderBrush}">
+        <!-- Tabs: dark underline style from Styles.xaml (implicit TabControl/TabItem, K3) -->
+        <TabControl>
 
             <!-- Overview -->
             <TabItem Header="Overview">
@@ -117,18 +117,20 @@
             <!-- Disks -->
             <TabItem Header="Disks">
                 <Grid Margin="0,12,0,0">
-                    <ListView ItemsSource="{Binding Disks}"
-                              Background="Transparent" BorderThickness="0"
-                              Foreground="{DynamicResource TextPrimaryBrush}">
-                        <ListView.View>
-                            <GridView>
-                                <GridViewColumn Header="Drive"  Width="70"  DisplayMemberBinding="{Binding Drive}" />
-                                <GridViewColumn Header="Total"  Width="100" DisplayMemberBinding="{Binding TotalDisplay}" />
-                                <GridViewColumn Header="Free"   Width="100" DisplayMemberBinding="{Binding FreeDisplay}" />
-                                <GridViewColumn Header="Used %" Width="80"  DisplayMemberBinding="{Binding UsedPercent}" />
-                            </GridView>
-                        </ListView.View>
-                    </ListView>
+                    <!-- Same look as the shared tables (DataTable styles, S14-1) -->
+                    <DataGrid ItemsSource="{Binding Disks}"
+                              Style="{StaticResource DataTableGrid}"
+                              ColumnHeaderStyle="{StaticResource DataTableHeader}"
+                              RowStyle="{StaticResource DataTableRow}"
+                              CellStyle="{StaticResource DataTableCell}"
+                              AutomationProperties.Name="Disks">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Drive" Width="70" Binding="{Binding Drive, Mode=OneWay}" />
+                            <DataGridTextColumn Header="Total" Width="100" Binding="{Binding TotalDisplay, Mode=OneWay}" />
+                            <DataGridTextColumn Header="Free" Width="100" Binding="{Binding FreeDisplay, Mode=OneWay}" />
+                            <DataGridTextColumn Header="Used %" Width="*" Binding="{Binding UsedPercent, Mode=OneWay}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
                     <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,32,0,0"
                                Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
                         <TextBlock.Style>
@@ -149,16 +151,18 @@
             <!-- Local Admins -->
             <TabItem Header="Local Admins">
                 <Grid Margin="0,12,0,0">
-                    <ListView ItemsSource="{Binding LocalAdmins}"
-                              Background="Transparent" BorderThickness="0"
-                              Foreground="{DynamicResource TextPrimaryBrush}">
-                        <ListView.View>
-                            <GridView>
-                                <GridViewColumn Header="Account" Width="300" DisplayMemberBinding="{Binding Full}" />
-                                <GridViewColumn Header="Domain"  Width="200" DisplayMemberBinding="{Binding Domain}" />
-                            </GridView>
-                        </ListView.View>
-                    </ListView>
+                    <!-- Same look as the shared tables (DataTable styles, S14-1) -->
+                    <DataGrid ItemsSource="{Binding LocalAdmins}"
+                              Style="{StaticResource DataTableGrid}"
+                              ColumnHeaderStyle="{StaticResource DataTableHeader}"
+                              RowStyle="{StaticResource DataTableRow}"
+                              CellStyle="{StaticResource DataTableCell}"
+                              AutomationProperties.Name="LocalAdmins">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Account" Width="2*" Binding="{Binding Full, Mode=OneWay}" />
+                            <DataGridTextColumn Header="Domain" Width="*" Binding="{Binding Domain, Mode=OneWay}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
                     <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,32,0,0"
                                Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
                         <TextBlock.Style>
@@ -179,16 +183,18 @@
             <!-- Logged On -->
             <TabItem Header="Logged On">
                 <Grid Margin="0,12,0,0">
-                    <ListView ItemsSource="{Binding LoggedOn}"
-                              Background="Transparent" BorderThickness="0"
-                              Foreground="{DynamicResource TextPrimaryBrush}">
-                        <ListView.View>
-                            <GridView>
-                                <GridViewColumn Header="User"   Width="300" DisplayMemberBinding="{Binding Full}" />
-                                <GridViewColumn Header="Domain" Width="200" DisplayMemberBinding="{Binding Domain}" />
-                            </GridView>
-                        </ListView.View>
-                    </ListView>
+                    <!-- Same look as the shared tables (DataTable styles, S14-1) -->
+                    <DataGrid ItemsSource="{Binding LoggedOn}"
+                              Style="{StaticResource DataTableGrid}"
+                              ColumnHeaderStyle="{StaticResource DataTableHeader}"
+                              RowStyle="{StaticResource DataTableRow}"
+                              CellStyle="{StaticResource DataTableCell}"
+                              AutomationProperties.Name="LoggedOn">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="User" Width="2*" Binding="{Binding Full, Mode=OneWay}" />
+                            <DataGridTextColumn Header="Domain" Width="*" Binding="{Binding Domain, Mode=OneWay}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
                     <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,32,0,0"
                                Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
                         <TextBlock.Style>
@@ -228,18 +234,20 @@
                         <Button Style="{StaticResource SecondaryButton}" Content="Refresh"
                                 Command="{Binding RefreshEventLogCommand}" />
                     </StackPanel>
-                    <ListView ItemsSource="{Binding EventLog}"
-                              Background="Transparent" BorderThickness="0"
-                              Foreground="{DynamicResource TextPrimaryBrush}">
-                        <ListView.View>
-                            <GridView>
-                                <GridViewColumn Header="Time"    Width="140" DisplayMemberBinding="{Binding TimeGenerated, StringFormat={}{0:dd.MM.yy HH:mm:ss}}" />
-                                <GridViewColumn Header="Level"   Width="90"  DisplayMemberBinding="{Binding Level}" />
-                                <GridViewColumn Header="Source"  Width="150" DisplayMemberBinding="{Binding Source}" />
-                                <GridViewColumn Header="Message" Width="400" DisplayMemberBinding="{Binding Message}" />
-                            </GridView>
-                        </ListView.View>
-                    </ListView>
+                    <!-- Same look as the shared tables (DataTable styles, S14-1) -->
+                    <DataGrid ItemsSource="{Binding EventLog}"
+                              Style="{StaticResource DataTableGrid}"
+                              ColumnHeaderStyle="{StaticResource DataTableHeader}"
+                              RowStyle="{StaticResource DataTableRow}"
+                              CellStyle="{StaticResource DataTableCell}"
+                              AutomationProperties.Name="EventLog">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Time" Width="130" Binding="{Binding TimeGenerated, Mode=OneWay, StringFormat={}{0:dd.MM.yy HH:mm:ss}}" />
+                            <DataGridTextColumn Header="Level" Width="70" Binding="{Binding Level, Mode=OneWay}" />
+                            <DataGridTextColumn Header="Source" Width="120" Binding="{Binding Source, Mode=OneWay}" />
+                            <DataGridTextColumn Header="Message" Width="*" MinWidth="240" Binding="{Binding Message, Mode=OneWay}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </StackPanel>
             </TabItem>
 

@@ -224,6 +224,28 @@ public class UiPolishTests
         Assert.True(hits.Count == 0, string.Join(", ", hits));
     }
 
+    // ── K3 (design review 2026-12-06): dark tabs everywhere, one table look ──
+    [Fact]
+    public void Styles_HaveImplicitTabStyles()
+    {
+        var x = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml");
+        var implicitTargets = XDocument.Load(Path.Combine(DesktopDir(), "Resources", "Styles.xaml"))
+            .Root!.Elements().Where(e => e.Name.LocalName == "Style" && e.Attribute(x + "Key") is null)
+            .Select(e => (string?)e.Attribute("TargetType")).ToList();
+        Assert.Contains("TabControl", implicitTargets);
+        Assert.Contains("TabItem", implicitTargets);
+    }
+
+    // System ListViews looked different from every other table (18 px rows, own header)
+    [Fact]
+    public void Views_UseNoListView_TablesShareTheDataTableLook()
+    {
+        var hits = Directory.EnumerateFiles(Path.Combine(DesktopDir(), "Views"), "*.xaml", SearchOption.AllDirectories)
+            .Where(f => File.ReadAllText(f).Contains("<ListView", StringComparison.Ordinal))
+            .Select(Path.GetFileName).ToList();
+        Assert.True(hits.Count == 0, string.Join(", ", hits));
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     /// <summary>WCAG 2.x contrast ratio of two sRGB colours (1 … 21).</summary>

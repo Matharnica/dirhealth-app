@@ -431,6 +431,96 @@
         </Setter>
     </Style>
 
+    <!-- Keyboard focus ring: visible on the dark surfaces (K3) -->
+    <Style x:Key="AccentFocusVisual">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border BorderBrush="{StaticResource AccentBrush}" BorderThickness="2"
+                            CornerRadius="6" Margin="-1" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Dark tabs with an accent underline (design review K3) — implicit, so every TabControl
+         gets it. Foreground/FontWeight are set on the header presenter only: set on the TabItem
+         they would be inherited by the tab's content as well. Keyboard: Tab focuses the header
+         row, arrow keys switch tabs, Ctrl+Tab cycles (TabControl default behaviour). -->
+    <Style TargetType="TabControl">
+        <Setter Property="Background"      Value="Transparent" />
+        <Setter Property="BorderBrush"     Value="{DynamicResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding"         Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabControl">
+                    <Grid KeyboardNavigation.TabNavigation="Local" SnapsToDevicePixels="True">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="0,0,0,1">
+                            <TabPanel x:Name="HeaderPanel" IsItemsHost="True" Background="Transparent"
+                                      Panel.ZIndex="1" KeyboardNavigation.TabIndex="1" />
+                        </Border>
+                        <Border Grid.Row="1" Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                KeyboardNavigation.TabNavigation="Local"
+                                KeyboardNavigation.DirectionalNavigation="Contained"
+                                KeyboardNavigation.TabIndex="2">
+                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="TabItem">
+        <Setter Property="Padding"          Value="14,8" />
+        <Setter Property="Cursor"           Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource AccentFocusVisual}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Grid x:Name="Root" Background="Transparent">
+                        <Border x:Name="HoverBg" CornerRadius="6,6,0,0" Opacity="0"
+                                Background="{DynamicResource NavHoverBrush}" />
+                        <ContentPresenter x:Name="ContentSite" ContentSource="Header" RecognizesAccessKey="True"
+                                          Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          TextElement.FontSize="13" TextElement.FontWeight="SemiBold">
+                            <TextElement.Foreground>
+                                <DynamicResource ResourceKey="TextSecondaryBrush" />
+                            </TextElement.Foreground>
+                        </ContentPresenter>
+                        <Border x:Name="Underline" Height="2" VerticalAlignment="Bottom" CornerRadius="1"
+                                Background="{StaticResource AccentBrush}" Opacity="0" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="HoverBg" Property="Opacity" Value="1" />
+                            <Setter TargetName="ContentSite" Property="TextElement.Foreground">
+                                <Setter.Value><DynamicResource ResourceKey="TextPrimaryBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Underline" Property="Opacity" Value="1" />
+                            <Setter Property="Panel.ZIndex" Value="1" />
+                            <Setter TargetName="ContentSite" Property="TextElement.Foreground">
+                                <Setter.Value><DynamicResource ResourceKey="TextPrimaryBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ── Shared data table (S14-1) — DataGrid dark/light via DynamicResource ── -->
     <Style x:Key="DataTableGrid" TargetType="DataGrid">
         <Setter Property="Background"                 Value="Transparent" />
