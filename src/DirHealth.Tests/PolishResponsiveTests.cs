@@ -58,7 +58,7 @@ public sealed class PolishResponsiveTests
     {
         Run(() =>
         {
-            var tile = new KpiTile { Label = "Disabled", Value = "5", Caption = "accounts switched off", IsCompact = true };
+            var tile = new KpiTile { Label = "Disabled", Value = "5", Caption = "accounts switched off", IsCompact = true, VerticalAlignment = VerticalAlignment.Top };
             RedesignR7Tests.Laid(new Border { Child = tile }, 220, 120);
             Assert.True(tile.IsCompactLayout);
             var value   = (TextBlock)tile.Template.FindName("PART_Value", tile);
