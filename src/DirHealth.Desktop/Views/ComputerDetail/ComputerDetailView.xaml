@@ -26,16 +26,22 @@
             </TextBlock>
         </StackPanel>
 
-        <!-- Live details only on click, only via dNSHostName + Kerberos (fix H1) -->
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <!-- Live details only on click, only via dNSHostName + Kerberos (fix H1).
+             The note sits in a star column so it wraps inside the panel: in a horizontal
+             StackPanel it was cut off at the right edge and read as "… with … fallback." -->
+        <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
             <Button Style="{StaticResource SecondaryButton}" Content="Load live details (WMI)"
-                    Command="{Binding LoadLiveDetailsCommand}"
+                    Command="{Binding LoadLiveDetailsCommand}" VerticalAlignment="Top"
                     AutomationProperties.Name="Load live details over WMI" />
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="11" TextWrapping="Wrap"
-                       MaxWidth="560" Foreground="{DynamicResource TextSecondaryBrush}">
+            <TextBlock x:Name="WmiNote" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                       FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}">
                 <Run Text="Connects to " /><Run Text="{Binding Computer.DnsHostName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" (ping + WMI) with your own Windows account over Kerberos — no NTLM fallback." />
             </TextBlock>
-        </StackPanel>
+        </Grid>
 
         <!-- WMI Error -->
         <TextBlock Text="{Binding WmiError}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap"

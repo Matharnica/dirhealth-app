@@ -8,6 +8,9 @@ All notable changes to DirHealth are documented here.
 
 > Sprints 13–23 ship together as **3.0.0** once the live test against a real domain is done (major version: the score changes without any change in your AD, and old acknowledgements no longer hide findings).
 
+### Fixed — UI review 2026-12-06 (top 5)
+- **Computer detail: the WMI note is no longer cut off.** It wraps next to the "Load live details (WMI)" button and reads in full: "… with your own Windows account over Kerberos — no NTLM fallback." Before, the cut-off line read as "… with … fallback."
+
 ### Security — WMI live details only on click, Kerberos only (review 2026-11-16, H1)
 - **Selecting a computer no longer connects to it.** The detail view shows AD data only; ping, disks, local admins, sessions and event log load when you click **Load live details (WMI)**. Selecting another computer discards the previous live data.
 - **Only the DNS host name from AD is used** (`dNSHostName`), never the short name (cn). A short name that DNS cannot resolve could be answered by any machine in the subnet (LLMNR/NetBIOS) and receive your NTLM logon. Computers without `dNSHostName` show "No DNS host name in AD — live details unavailable" and are never contacted.
