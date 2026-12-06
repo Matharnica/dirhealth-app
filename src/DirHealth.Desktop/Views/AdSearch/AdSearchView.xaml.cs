@@ -6,7 +6,12 @@ namespace DirHealth.Desktop.Views.AdSearch;
 
 public partial class AdSearchView : UserControl
 {
-    public AdSearchView() => InitializeComponent();
+    public AdSearchView()
+    {
+        InitializeComponent();
+        // R6: every context menu in this view is dark (incl. the DataTable copy menu)
+        DirHealth.Desktop.Views.AdSearch.DarkContextMenus.Attach(this);
+    }
 
     // Double-click / Enter on a result → TableViewModel.Activated → OpenDetailAsync (S15-2).
 

@@ -1,116 +1,149 @@
 <UserControl x:Class="DirHealth.Desktop.Views.ComputerDetail.ComputerDetailView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="clr-namespace:DirHealth.Desktop.Components"
+             xmlns:local="clr-namespace:DirHealth.Desktop.Views.ComputerDetail">
+    <!-- Computer detail (redesign R6): header with status chips → live-details button with the
+         Kerberos note on its own line → tabs (underline style from Styles.xaml, K3) with tables in the
+         DataTable look. Dates ISO (M3); event levels as chips (M13). -->
+    <UserControl.Resources>
+        <local:EventLevelToneConverter x:Key="EventLevelTone" />
+
+        <!-- Copy menu of the selectable values: dark like every other menu (R6) -->
+        <ContextMenu x:Key="CopyMenu" Style="{StaticResource DarkContextMenu}">
+            <MenuItem Header="Copy" Command="ApplicationCommands.Copy"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <MenuItem Header="Select all" Command="ApplicationCommands.SelectAll"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        </ContextMenu>
+
+        <Style x:Key="OverviewLabel" TargetType="TextBlock" BasedOn="{StaticResource TextCaption}">
+            <Setter Property="Margin" Value="0,1,8,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="OverviewValue" TargetType="TextBox" BasedOn="{StaticResource CopyableText}">
+            <Setter Property="FontFamily" Value="{StaticResource FontFamilyUi}" />
+            <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="ContextMenu" Value="{StaticResource CopyMenu}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style x:Key="OverviewMono" TargetType="TextBox" BasedOn="{StaticResource OverviewValue}">
+            <Setter Property="FontFamily" Value="{StaticResource FontFamilyMono}" />
+            <Setter Property="FontSize" Value="{StaticResource FontSizeMono}" />
+        </Style>
+        <!-- empty state of a live-data tab -->
+        <Style x:Key="EmptyHint" TargetType="TextBlock" BasedOn="{StaticResource TextCaption}">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,32,0,0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+    </UserControl.Resources>
+
     <StackPanel>
-        <!-- Header -->
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-            <TextBox Text="{Binding Computer.Name, Mode=OneWay}" FontSize="18" FontWeight="Bold"
-                     Style="{StaticResource CopyableText}"
-                     Foreground="{DynamicResource TextPrimaryBrush}" />
-            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12"
-                       Visibility="{Binding LiveLoaded, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsOnline}" Value="True">
-                                <Setter Property="Text" Value="● Online" />
-                                <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding IsOnline}" Value="False">
-                                <Setter Property="Text" Value="● Offline" />
-                                <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
+        <!-- ── Header: name + status chips ── -->
+        <StackPanel x:Name="DetailHeader" Margin="0,0,0,12">
+            <TextBox x:Name="ComputerName" Text="{Binding Computer.Name, Mode=OneWay}" Style="{StaticResource CopyableText}"
+                     FontFamily="{StaticResource FontFamilyUi}" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextPrimaryBrush}" ContextMenu="{StaticResource CopyMenu}" />
+            <WrapPanel x:Name="StatusChips" Margin="0,6,0,0">
+                <comp:StatusChip Margin="0,0,6,4" Text="Enabled" Kind="Ok"
+                                 Visibility="{Binding Computer.IsEnabled, Converter={StaticResource BoolToVisibility}}" />
+                <comp:StatusChip Margin="0,0,6,4" Text="Disabled" Kind="Neutral"
+                                 Visibility="{Binding IsDisabled, Converter={StaticResource BoolToVisibility}}" />
+                <comp:StatusChip Margin="0,0,6,4" Text="Domain controller" Kind="Info"
+                                 Visibility="{Binding Computer.IsDomainController, Converter={StaticResource BoolToVisibility}}" />
+                <comp:StatusChip Margin="0,0,6,4" Text="End-of-life OS" Kind="High"
+                                 ToolTip="This operating system no longer gets security updates"
+                                 Visibility="{Binding Computer.IsEol, Converter={StaticResource BoolToVisibility}}" />
+                <comp:StatusChip Margin="0,0,6,4" Text="Online" Kind="Ok"
+                                 ToolTip="Answered ping when live details were loaded"
+                                 Visibility="{Binding ShowOnline, Converter={StaticResource BoolToVisibility}}" />
+                <comp:StatusChip Margin="0,0,6,4" Text="Offline" Kind="Neutral"
+                                 ToolTip="Did not answer ping when live details were loaded"
+                                 Visibility="{Binding ShowOffline, Converter={StaticResource BoolToVisibility}}" />
+            </WrapPanel>
         </StackPanel>
 
-        <!-- Live details only on click, only via dNSHostName + Kerberos (fix H1).
-             The note sits in a star column so it wraps inside the panel: in a horizontal
-             StackPanel it was cut off at the right edge and read as "… with … fallback." -->
-        <Grid Margin="0,0,0,8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Button Style="{StaticResource SecondaryButton}" Content="Load live details (WMI)"
-                    Command="{Binding LoadLiveDetailsCommand}" VerticalAlignment="Top"
-                    AutomationProperties.Name="Load live details over WMI" />
-            <TextBlock x:Name="WmiNote" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
-                       FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}">
-                <Run Text="Connects to " /><Run Text="{Binding Computer.DnsHostName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" (ping + WMI) with your own Windows account over Kerberos — no NTLM fallback." />
-            </TextBlock>
-        </Grid>
+        <!-- ── Live details only on click, only via dNSHostName + Kerberos (fix H1) ──
+             The note has its own full-width line under the button (R0/R6): next to the button it was
+             cut off at the right edge and read as "… with … fallback." Never shorten or soften it. -->
+        <Button x:Name="LoadLiveButton" Style="{StaticResource SecondaryButton}" Content="Load live details (WMI)"
+                HorizontalAlignment="Left" Command="{Binding LoadLiveDetailsCommand}"
+                AutomationProperties.Name="Load live details over WMI" />
+        <TextBlock x:Name="WmiNote" Margin="0,6,0,8" TextWrapping="Wrap" Style="{StaticResource TextCaption}">
+            <Run Text="Connects to " /><Run Text="{Binding Computer.DnsHostName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" (ping + WMI) with your own Windows account over Kerberos — no NTLM fallback." />
+        </TextBlock>
 
         <!-- WMI Error -->
-        <TextBlock Text="{Binding WmiError}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap"
-                   FontSize="12" Margin="0,0,0,8"
+        <TextBlock Text="{Binding WmiError}" Foreground="{DynamicResource BannerErrorBrush}" TextWrapping="Wrap"
+                   Style="{StaticResource TextBody}" Margin="0,0,0,8"
                    Visibility="{Binding WmiError, Converter={StaticResource StringToVisibility}}" />
 
-        <!-- Tabs -->
-        <!-- Tabs: dark underline style from Styles.xaml (implicit TabControl/TabItem, K3) -->
-        <TabControl>
+        <!-- ── Tabs: dark underline style from Styles.xaml (implicit TabControl/TabItem, K3) ── -->
+        <TabControl x:Name="DetailTabs">
 
-            <!-- Overview -->
+            <!-- Overview: AD data (no network call) + ping once live details were loaded -->
             <TabItem Header="Overview">
-                <Grid Margin="0,16,0,0">
+                <Grid Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="150" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                        <TextBlock Text="PING" FontSize="10"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                        <TextBlock FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsOnline}" Value="True">
-                                            <Setter Property="Text" Value="{Binding PingMs, StringFormat={}{0}ms}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsOnline}" Value="False">
-                                            <Setter Property="Text" Value="—" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,12,0">
-                        <TextBlock Text="OS" FontSize="10"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                        <TextBlock Text="{Binding Computer.OperatingSystem}" FontSize="14"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Margin="0,0,12,0">
-                        <TextBlock Text="LAST LOGON (REPLICATED, ±14 D)" FontSize="10"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                        <TextBlock Text="{Binding Computer.LastLogon, StringFormat={}{0:dd.MM.yyyy}}"
-                                   FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="3">
-                        <TextBlock Text="STATUS" FontSize="10"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                        <TextBlock FontSize="14">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Computer.IsEnabled}" Value="True">
-                                            <Setter Property="Text" Value="Enabled" />
-                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding Computer.IsEnabled}" Value="False">
-                                            <Setter Property="Text" Value="Disabled" />
-                                            <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="Ping" Style="{StaticResource OverviewLabel}" />
+                    <TextBlock x:Name="PingValue" Grid.Row="0" Grid.Column="1" Margin="0,0,0,6">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource TextBody}">
+                                <Setter Property="Text" Value="Not checked — load live details" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowOnline}" Value="True">
+                                        <Setter Property="Text" Value="{Binding PingMs, StringFormat={}{0} ms}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding ShowOffline}" Value="True">
+                                        <Setter Property="Text" Value="No answer" />
+                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <TextBlock Grid.Row="1" Text="Operating system" Style="{StaticResource OverviewLabel}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource OverviewValue}"
+                             Text="{Binding Computer.OperatingSystem, Mode=OneWay}" />
+
+                    <TextBlock Grid.Row="2" Text="OS version" Style="{StaticResource OverviewLabel}" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource OverviewValue}"
+                             Text="{Binding Computer.OsVersion, Mode=OneWay}" />
+
+                    <TextBlock Grid.Row="3" Text="Last logon (replicated, ±14 d)" Style="{StaticResource OverviewLabel}" />
+                    <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource OverviewValue}"
+                             Text="{Binding Computer.LastLogon, Mode=OneWay, StringFormat={}{0:yyyy-MM-dd HH:mm}, TargetNullValue='No logon recorded'}" />
+
+                    <TextBlock Grid.Row="4" Text="DNS host name" Style="{StaticResource OverviewLabel}" />
+                    <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource OverviewMono}"
+                             Text="{Binding Computer.DnsHostName, Mode=OneWay}" />
+
+                    <TextBlock Grid.Row="5" Text="SID" Style="{StaticResource OverviewLabel}" />
+                    <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource OverviewMono}"
+                             Text="{Binding Computer.Sid, Mode=OneWay}" />
+
+                    <TextBlock Grid.Row="6" Text="Distinguished name" Style="{StaticResource OverviewLabel}" />
+                    <TextBox Grid.Row="6" Grid.Column="1" Style="{StaticResource OverviewMono}"
+                             Text="{Binding Computer.DistinguishedName, Mode=OneWay}" />
                 </Grid>
             </TabItem>
 
@@ -131,14 +164,12 @@
                             <DataGridTextColumn Header="Used %" Width="*" Binding="{Binding UsedPercent, Mode=OneWay}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,32,0,0"
-                               Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
+                    <TextBlock Text="No disk information available.">
                         <TextBlock.Style>
-                            <Style TargetType="TextBlock">
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Disks.Count}" Value="0">
-                                        <Setter Property="Text" Value="No disk information available." />
+                                    <DataTrigger Binding="{Binding Disks.Count, Mode=OneWay}" Value="0">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -151,7 +182,6 @@
             <!-- Local Admins -->
             <TabItem Header="Local Admins">
                 <Grid Margin="0,12,0,0">
-                    <!-- Same look as the shared tables (DataTable styles, S14-1) -->
                     <DataGrid ItemsSource="{Binding LocalAdmins}"
                               Style="{StaticResource DataTableGrid}"
                               ColumnHeaderStyle="{StaticResource DataTableHeader}"
@@ -163,14 +193,12 @@
                             <DataGridTextColumn Header="Domain" Width="*" Binding="{Binding Domain, Mode=OneWay}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,32,0,0"
-                               Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
+                    <TextBlock Text="No local administrators found.">
                         <TextBlock.Style>
-                            <Style TargetType="TextBlock">
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding LocalAdmins.Count}" Value="0">
-                                        <Setter Property="Text" Value="No local administrators found." />
+                                    <DataTrigger Binding="{Binding LocalAdmins.Count, Mode=OneWay}" Value="0">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -183,7 +211,6 @@
             <!-- Logged On -->
             <TabItem Header="Logged On">
                 <Grid Margin="0,12,0,0">
-                    <!-- Same look as the shared tables (DataTable styles, S14-1) -->
                     <DataGrid ItemsSource="{Binding LoggedOn}"
                               Style="{StaticResource DataTableGrid}"
                               ColumnHeaderStyle="{StaticResource DataTableHeader}"
@@ -195,14 +222,12 @@
                             <DataGridTextColumn Header="Domain" Width="*" Binding="{Binding Domain, Mode=OneWay}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,32,0,0"
-                               Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12">
+                    <TextBlock Text="No users currently logged on.">
                         <TextBlock.Style>
-                            <Style TargetType="TextBlock">
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding LoggedOn.Count}" Value="0">
-                                        <Setter Property="Text" Value="No users currently logged on." />
+                                    <DataTrigger Binding="{Binding LoggedOn.Count, Mode=OneWay}" Value="0">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -215,39 +240,46 @@
             <!-- Eventlog -->
             <TabItem Header="Eventlog">
                 <StackPanel Margin="0,12,0,0">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <ComboBox ItemsSource="{Binding LogSources}"
-                                  SelectedItem="{Binding SelectedLog}"
-                                  Margin="0,0,8,0" Width="120"
-                                  Foreground="{DynamicResource TextPrimaryBrush}"
-                                  Background="{DynamicResource InputBackgroundBrush}" />
-                        <ComboBox ItemsSource="{Binding Severities}"
-                                  SelectedItem="{Binding SelectedSeverity}"
-                                  Margin="0,0,8,0" Width="120"
-                                  Foreground="{DynamicResource TextPrimaryBrush}"
-                                  Background="{DynamicResource InputBackgroundBrush}" />
-                        <ComboBox ItemsSource="{Binding EntryCounts}"
-                                  SelectedItem="{Binding MaxEntries}"
-                                  Margin="0,0,8,0" Width="80"
-                                  Foreground="{DynamicResource TextPrimaryBrush}"
-                                  Background="{DynamicResource InputBackgroundBrush}" />
-                        <Button Style="{StaticResource SecondaryButton}" Content="Refresh"
+                    <WrapPanel Margin="0,0,0,8">
+                        <ComboBox ItemsSource="{Binding LogSources}" SelectedItem="{Binding SelectedLog}"
+                                  Margin="0,0,8,4" Width="120" AutomationProperties.Name="Event log" />
+                        <ComboBox ItemsSource="{Binding Severities}" SelectedItem="{Binding SelectedSeverity}"
+                                  Margin="0,0,8,4" Width="120" AutomationProperties.Name="Level" />
+                        <ComboBox ItemsSource="{Binding EntryCounts}" SelectedItem="{Binding MaxEntries}"
+                                  Margin="0,0,8,4" Width="80" AutomationProperties.Name="Number of entries" />
+                        <Button Style="{StaticResource SecondaryButton}" Content="Refresh" Margin="0,0,0,4"
                                 Command="{Binding RefreshEventLogCommand}" />
-                    </StackPanel>
-                    <!-- Same look as the shared tables (DataTable styles, S14-1) -->
-                    <DataGrid ItemsSource="{Binding EventLog}"
+                    </WrapPanel>
+                    <!-- Same look as the shared tables (DataTable styles, S14-1). Time ISO (M3), level as
+                         chip (M13) wide enough for "Information"; the message scrolls horizontally and
+                         shows in full as tooltip. -->
+                    <DataGrid x:Name="EventLogGrid" ItemsSource="{Binding EventLog}"
                               Style="{StaticResource DataTableGrid}"
                               ColumnHeaderStyle="{StaticResource DataTableHeader}"
                               RowStyle="{StaticResource DataTableRow}"
                               CellStyle="{StaticResource DataTableCell}"
                               AutomationProperties.Name="EventLog">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Time" Width="130" Binding="{Binding TimeGenerated, Mode=OneWay, StringFormat={}{0:dd.MM.yy HH:mm:ss}}" />
-                            <DataGridTextColumn Header="Level" Width="80" Binding="{Binding Level, Mode=OneWay}" />
+                            <DataGridTextColumn Header="Time" Width="140"
+                                                Binding="{Binding TimeGenerated, Mode=OneWay, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" />
+                            <DataGridTemplateColumn Header="Level" Width="110" SortMemberPath="Level">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <comp:StatusChip Text="{Binding Level, Mode=OneWay}"
+                                                         Kind="{Binding Level, Mode=OneWay, Converter={StaticResource EventLevelTone}}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="Source" Width="140" Binding="{Binding Source, Mode=OneWay}" />
-                            <!-- fixed width: a star column with MinWidth squeezed Time/Level/Source in the 460 px panel;
-                                 the message scrolls horizontally instead (as with the old ListView) -->
-                            <DataGridTextColumn Header="Message" Width="400" Binding="{Binding Message, Mode=OneWay}" />
+                            <DataGridTextColumn Header="Message" Width="400" Binding="{Binding Message, Mode=OneWay}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="ToolTip" Value="{Binding Message, Mode=OneWay}" />
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="VerticalAlignment" Value="Center" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                         </DataGrid.Columns>
                     </DataGrid>
                 </StackPanel>

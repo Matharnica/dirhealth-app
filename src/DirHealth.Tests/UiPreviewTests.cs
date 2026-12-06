@@ -203,6 +203,59 @@ public partial class UiPreviewTests(ITestOutputHelper output)
                     var detail = Find<FrameworkElement>(shell, e => e.GetType().Name == "ComputerDetailView").Single();
                     var note   = (FrameworkElement)detail.FindName("WmiNote");
                     CheckVisible(shell, note, detail, $"WMI note {w}x{h}", problems);
+                    // R6: live-details button and every tab header of the computer detail
+                    CheckVisible(shell, (FrameworkElement)detail.FindName("LoadLiveButton"), detail, $"computer detail WMI button {w}x{h}", problems);
+                    foreach (var tab in Find<TabItem>(detail, _ => true))
+                        CheckVisible(shell, tab, detail, $"computer detail tab '{tab.Header}' {w}x{h}", problems);
+
+                    // R6/M13: event log — the level chip of the first row lies inside the table
+                    Show(app, shell, new Scene("computer-detail-eventlog", m.ComputerBrowser, () =>
+                    {
+                        m.ComputerBrowser.Table.SelectedItem = d.FeaturedComputer;
+                        m.ComputerBrowser.Detail.LoadLiveDetailsAsync().GetAwaiter().GetResult();
+                    }, Attached: root => SelectTab(root, "ComputerDetailView", 4)), w, h);
+                    var evDetail = Find<FrameworkElement>(shell, e => e.GetType().Name == "ComputerDetailView").Single();
+                    var evGrid   = (FrameworkElement)evDetail.FindName("EventLogGrid");
+                    var evRow    = Find<DataGridRow>(evGrid, r => r.GetIndex() == 0).FirstOrDefault();
+                    var level    = evRow is null ? null : Find<DirHealth.Desktop.Components.StatusChip>(evRow, _ => true).FirstOrDefault();
+                    if (level is null) problems.Add($"event log level chip {w}x{h}: not rendered");
+                    else CheckVisible(shell, level, evGrid, $"event log level chip '{level.Text}' {w}x{h}", problems);
+
+                    // R6/M11: user detail in the user browser — name, status chips and the dossier export
+                    Show(app, shell, new Scene("user-detail", m.UserBrowser, () =>
+                    {
+                        m.UserBrowser.Table.SelectedItem = d.Featured;
+                        FillGroups(m.UserBrowser.Detail, d);
+                    }), w, h);
+                    var userDetail = Find<FrameworkElement>(shell, e => e.GetType().Name == "UserDetailView").Single();
+                    foreach (var name in new[] { "UserName", "StatusChips", "ExportDossierButton" })
+                        CheckVisible(shell, (FrameworkElement)userDetail.FindName(name), shell, $"user detail {name} {w}x{h}", problems);
+
+                    // R6/H8: AD search — search bar and the whole detail panel inside the view
+                    Show(app, shell, new Scene("search", m.AdSearch, () =>
+                    {
+                        m.AdSearch.SelectedMode = m.AdSearch.Modes[0];
+                        m.AdSearch.Query = "richter";
+                        m.AdSearch.Table.SetRows(d.SearchResults);
+                        m.AdSearch.HasSearched = true;
+                        m.AdSearch.DetailKind = SearchDetailKind.User;
+                        m.AdSearch.UserDetail!.LoadAsync(d.Featured).GetAwaiter().GetResult();
+                        FillGroups(m.AdSearch.UserDetail, d);
+                    }), w, h);
+                    var search = Find<FrameworkElement>(shell, e => e.GetType().Name == "AdSearchView").Single();
+                    foreach (var name in new[] { "ModeBox", "QueryBox", "SearchButton", "DetailPanel" })
+                        CheckVisible(shell, (FrameworkElement)search.FindName(name), search, $"search {name} {w}x{h}", problems);
+                    var searchDetail = Find<FrameworkElement>(search, e => e.GetType().Name == "UserDetailView").Single();
+                    CheckVisible(shell, (FrameworkElement)searchDetail.FindName("DetailHeader"), search, $"search user detail header {w}x{h}", problems);
+
+                    // R6: LDAP mode — the amber warning is visible (invariant)
+                    Show(app, shell, new Scene("search-ldap", m.AdSearch, () =>
+                    {
+                        m.AdSearch.SelectedMode = m.AdSearch.Modes[4];
+                        m.AdSearch.DetailKind = SearchDetailKind.None;
+                    }), w, h);
+                    var ldapView = Find<FrameworkElement>(shell, e => e.GetType().Name == "AdSearchView").Single();
+                    CheckVisible(shell, (FrameworkElement)ldapView.FindName("LdapWarning"), ldapView, $"search LDAP warning {w}x{h}", problems);
 
                     // R1b pilot (DC inventory): page title, every KPI tile and both parts of the export
                     // split button lie completely inside the view

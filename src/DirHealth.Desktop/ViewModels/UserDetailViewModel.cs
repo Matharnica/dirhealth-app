@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DirHealth.Desktop.Components;
 using DirHealth.Desktop.Core.AD;
 using DirHealth.Desktop.Core.AD.Models;
 using DirHealth.Desktop.Core.Export;
@@ -33,6 +34,10 @@ public partial class UserDetailViewModel : BaseViewModel
     [ObservableProperty] private DateTime? _lastLogonThisDc;
     [ObservableProperty] private bool      _isTier0;
     [ObservableProperty] private List<DetailRow> _attributes = [];
+    /// <summary>R6: the attribute rows grouped for the panel (the dossier keeps the flat list).</summary>
+    [ObservableProperty] private List<DetailGroup> _attributeGroups = [];
+    /// <summary>R6: risky account properties as chips above everything else — only loaded data.</summary>
+    [ObservableProperty] private List<RiskFlag> _riskFlags = [];
     [ObservableProperty] private List<AdFinding> _affectedFindings = [];
 
     /// <summary>All groups (direct / nested / primary) — kept for the PDF and tests.</summary>
@@ -49,11 +54,26 @@ public partial class UserDetailViewModel : BaseViewModel
     public int FindingCount => AffectedFindings.Count;
     public bool HasGroups   => GroupCount > 0;
     public bool HasFindings => FindingCount > 0;
+    public bool HasRiskFlags   => RiskFlags.Count > 0;
+    /// <summary>"No risk flags" text — only once a user is loaded.</summary>
+    public bool HasNoRiskFlags => User is not null && RiskFlags.Count == 0;
+    public bool IsDisabled     => User is { IsEnabled: false };
+    /// <summary>Second header line: sAMAccountName and mail (the UPN is not loaded).</summary>
+    public string Subtitle => User is null ? "" :
+        string.IsNullOrEmpty(User.Email) ? User.SamAccountName : $"{User.SamAccountName}  ·  {User.Email}";
 
     public UserDetailViewModel(AdScanner? scanner)
     {
         _scanner = scanner;
         if (scanner is not null) GroupsTable.ContextProvider = scanner.GetExportContext;
+    }
+
+    partial void OnAttributesChanged(List<DetailRow> value) => AttributeGroups = DetailGroups.Build(value);
+
+    partial void OnRiskFlagsChanged(List<RiskFlag> value)
+    {
+        OnPropertyChanged(nameof(HasRiskFlags));
+        OnPropertyChanged(nameof(HasNoRiskFlags));
     }
 
     partial void OnAffectedFindingsChanged(List<AdFinding> value)
@@ -71,6 +91,7 @@ public partial class UserDetailViewModel : BaseViewModel
         IsTier0         = false;
         Groups.Clear();
         GroupsTable.Clear();
+        RiskFlags        = UserRiskFlags.For(user);
         Attributes       = UserDetailRows.Build(user, null);
         AffectedFindings = UserDetailRows.FindingsFor(user, FindingsProvider?.Invoke() ?? []);
         try
@@ -143,5 +164,111 @@ public partial class UserDetailViewModel : BaseViewModel
 
     private bool HasUser() => User is not null;
 
-    partial void OnUserChanged(AdUser? value) => ExportPdfCommand.NotifyCanExecuteChanged();
+    partial void OnUserChanged(AdUser? value)
+    {
+        OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(IsDisabled));
+        OnPropertyChanged(nameof(HasNoRiskFlags));
+        ExportPdfCommand.NotifyCanExecuteChanged();
+    }
+}
+
+/// <summary>One chip of the "Risk flags" row (R6): short text, colour role, explanation.</summary>
+public record RiskFlag(string Text, Tone Kind, string Explanation);
+
+/// <summary>
+/// Risk flags of a user (R6, design review M11): what makes the account attackable, taken only from
+/// attributes the browser/search already loaded — no extra AD query. Tier 0 membership is shown in
+/// the header (it needs the group lookup). Pure, testable.
+/// </summary>
+public static class UserRiskFlags
+{
+    public static List<RiskFlag> For(AdUser u)
+    {
+        var flags = new List<RiskFlag>();
+        if (u.HasSpn && u.IsEnabled)
+            flags.Add(new("Kerberoastable (SPN)", Tone.Warn, "Enabled account with a servicePrincipalName — its service ticket can be cracked offline."));
+        else if (u.HasSpn)
+            flags.Add(new("SPN set (disabled)", Tone.Neutral, "The account has a servicePrincipalName but is disabled."));
+        if (u.PreAuthNotRequired)
+            flags.Add(new("AS-REP roastable", Tone.Warn, "Kerberos pre-authentication is not required (DONT_REQ_PREAUTH)."));
+        if (u.Delegation == "Unconstrained")
+            flags.Add(new("Unconstrained delegation", Tone.Warn, "TRUSTED_FOR_DELEGATION: services of this account can impersonate any user."));
+        else if (u.Delegation == "Constrained (any protocol)")
+            flags.Add(new("Constrained delegation (any protocol)", Tone.Warn, "Protocol transition: the account can request tickets for users without their password."));
+        else if (!string.IsNullOrEmpty(u.Delegation))
+            flags.Add(new($"{u.Delegation} delegation", Tone.Info, "The account may delegate to the services listed in msDS-AllowedToDelegateTo."));
+        if (u.PasswordNotRequired)
+            flags.Add(new("Password not required", Tone.Warn, "PASSWD_NOTREQD: the account may have an empty password."));
+        if (u.PasswordNeverExpires)
+            flags.Add(new("Password never expires", Tone.Warn, "DONT_EXPIRE_PASSWORD is set."));
+        if (u.AdminCount)
+            flags.Add(new("adminCount = 1", Tone.Info, "Protected by AdminSDHolder — currently or formerly a privileged account."));
+        return flags;
+    }
+}
+
+/// <summary>One attribute line of the panel (R6). <see cref="Secondary"/> is a second, monospaced line (e.g. the manager's DN).</summary>
+public record DetailItem(string Label, string Value, bool Warn = false, bool Mono = false, string? Secondary = null);
+
+/// <summary>A titled block of attribute lines (R6).</summary>
+public record DetailGroup(string Title, List<DetailItem> Items);
+
+/// <summary>
+/// Groups the flat <see cref="DetailRow"/> list of <see cref="UserDetailRows"/> for the panel
+/// (R6, design review M11): Identity · Logon &amp; password · Kerberos &amp; privileges · Organisation.
+/// Every row lands in exactly one group; a label this mapping does not know goes to "Other", so a new
+/// row in UserDetailRows is never lost. The dossier keeps using the flat list. Pure, testable.
+/// </summary>
+public static class DetailGroups
+{
+    internal static readonly (string Title, string[] Labels)[] Map =
+    [
+        ("IDENTITY",              ["Display Name", "sAMAccountName", "Email", "Enabled", "SID", "When Created", "Account Expires", "Distinguished Name"]),
+        ("LOGON & PASSWORD",      ["Last Logon (replicated, ±14 d)", "Last Logon (this DC)", "Password Last Set", "Password Age",
+                                   "Password Never Expires", "Password Not Required"]),
+        ("KERBEROS & PRIVILEGES", ["Pre-Auth Not Required (AS-REP)", "Kerberoastable", "SPNs", "Delegation", "adminCount", "UAC Flags"]),
+        ("ORGANISATION",          ["OU", "Department", "Title", "Manager", "Description"]),
+    ];
+
+    // identifiers people copy into PowerShell/LDAP tools: monospaced
+    private static readonly HashSet<string> MonoLabels = ["sAMAccountName", "SID", "Distinguished Name", "SPNs", "UAC Flags"];
+
+    public static List<DetailGroup> Build(IReadOnlyList<DetailRow> rows)
+    {
+        var groups = Map.Select(g => new DetailGroup(g.Title, [])).ToList();
+        var other  = new DetailGroup("OTHER", []);
+        foreach (var row in rows)
+        {
+            var index = Array.FindIndex(Map, g => g.Labels.Contains(row.Label));
+            (index < 0 ? other : groups[index]).Items.Add(Item(row));
+        }
+        // keep the order of the map inside each group
+        foreach (var (g, m) in groups.Zip(Map))
+            g.Items.Sort((a, b) => Array.IndexOf(m.Labels, a.Label).CompareTo(Array.IndexOf(m.Labels, b.Label)));
+        if (other.Items.Count > 0) groups.Add(other);
+        return groups.Where(g => g.Items.Count > 0).ToList();
+    }
+
+    private static DetailItem Item(DetailRow r) => r.Label switch
+    {
+        // manager: readable name first, the DN below it (copyable, monospaced)
+        "Manager" when r.Value.StartsWith("CN=", StringComparison.OrdinalIgnoreCase)
+            => new(r.Label, CommonName(r.Value), r.Warn, false, r.Value),
+        _   => new(r.Label, r.Value, r.Warn, MonoLabels.Contains(r.Label)),
+    };
+
+    /// <summary>The CN of a DN ("CN=Wolf\, Greta,OU=…" → "Wolf, Greta"); the DN itself if it has none.</summary>
+    public static string CommonName(string dn)
+    {
+        if (!dn.StartsWith("CN=", StringComparison.OrdinalIgnoreCase)) return dn;
+        var sb = new System.Text.StringBuilder();
+        for (var i = 3; i < dn.Length; i++)
+        {
+            if (dn[i] == '\\' && i + 1 < dn.Length) { sb.Append(dn[++i]); continue; }
+            if (dn[i] == ',') break;
+            sb.Append(dn[i]);
+        }
+        return sb.Length == 0 ? dn : sb.ToString();
+    }
 }

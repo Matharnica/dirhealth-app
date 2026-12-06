@@ -41,7 +41,37 @@ public partial class AdSearchViewModel : BaseViewModel
     public bool ShowComputerDetail => DetailKind == SearchDetailKind.Computer;
     public bool ShowGroupDetail    => DetailKind == SearchDetailKind.Group;
 
-    partial void OnSelectedModeChanged(SearchModeItem value) => OnPropertyChanged(nameof(IsLdapMode));
+    partial void OnSelectedModeChanged(SearchModeItem value)
+    {
+        OnPropertyChanged(nameof(IsLdapMode));
+        OnPropertyChanged(nameof(ModeHint));
+        OnPropertyChanged(nameof(QueryPlaceholder));
+    }
+
+    /// <summary>
+    /// Tip under the search box for the selected mode (R6, design review N6). Empty in LDAP mode: the
+    /// prefixes do not apply there, and the amber warning banner says what matters.
+    /// </summary>
+    public string ModeHint => ModeHintFor(SelectedMode.Mode);
+
+    /// <summary>Placeholder of the search box for the selected mode (R6).</summary>
+    public string QueryPlaceholder => SelectedMode.Mode switch
+    {
+        SearchMode.Sid   => "SID, e.g. S-1-5-21-…",
+        SearchMode.Email => "Mail address or UPN",
+        SearchMode.Ou    => "OU distinguished name",
+        SearchMode.Ldap  => "Raw LDAP filter, e.g. (&(objectClass=user)(adminCount=1))",
+        _                => "Name, display name or sAMAccountName",
+    };
+
+    public static string ModeHintFor(SearchMode mode) => mode switch
+    {
+        SearchMode.Name  => "Tip: prefix user:, group:, computer: or ou: to search one object type by name.",
+        SearchMode.Sid   => "Exact SID of a user, group or computer.",
+        SearchMode.Email => "Finds mail addresses and UPNs that contain the text.",
+        SearchMode.Ou    => "Lists the users, computers and groups directly in this container, e.g. OU=Staff,DC=contoso,DC=local.",
+        _                => "",
+    };
 
     /// <summary>Results as the shared sortable/exportable table (S15-1).</summary>
     public TableViewModel<AdSearchResult> Table { get; } = new("Search", ViewColumns.SearchResults)
