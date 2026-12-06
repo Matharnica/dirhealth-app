@@ -175,7 +175,9 @@ public partial class UiPreviewTests(ITestOutputHelper output)
                     var findingsView = Find<FrameworkElement>(shell, e => e.GetType().Name == "FindingsView").Single();
                     CheckVisible(shell, (FrameworkElement)findingsView.FindName("CardHeader"), findingsView, $"finding card header {w}x{h}", problems);
                     var objectsTable = (FrameworkElement)findingsView.FindName("ObjectsTable");
-                    var firstObject  = Find<DataGridRow>(objectsTable, _ => true).FirstOrDefault();
+                    // first cell (name) of the first row — the row itself is wider than the table (horizontal scroll)
+                    var firstRow     = Find<DataGridRow>(objectsTable, r => r.GetIndex() == 0).FirstOrDefault();
+                    var firstObject  = firstRow is null ? null : Find<DataGridCell>(firstRow, c => c.Column?.DisplayIndex == 0).FirstOrDefault();
                     if (firstObject is null) problems.Add($"finding card first object {w}x{h}: not rendered");
                     else CheckVisible(shell, firstObject, findingsView, $"finding card first object {w}x{h}", problems);
 

@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Windows;
+using System.Windows.Media;
 using System.Windows.Controls;
 using System.Windows.Data;
 using DirHealth.Desktop.ViewModels;
@@ -22,6 +24,25 @@ public partial class FindingsView : UserControl
             if (_vm is not null) _vm.PropertyChanged += OnVmPropertyChanged;
             ApplyGrouping();
         };
+        // Every context menu in this view is dark, incl. the copy menu of the shared objects table.
+        // An implicit ContextMenu style in Resources does not reach menus (they live outside the tree),
+        // so the style is set on the menus themselves; menus with their own style keep it.
+        Loaded             += (_, _) => DarkenContextMenus();
+        ContextMenuOpening += (_, _) => DarkenContextMenus();
+    }
+
+    private void DarkenContextMenus()
+    {
+        if (TryFindResource("DarkContextMenu") is not Style dark) return;
+        var stack = new Stack<DependencyObject>();
+        stack.Push(this);
+        while (stack.Count > 0)
+        {
+            var node = stack.Pop();
+            if (node is FrameworkElement { ContextMenu: { } menu } && menu.ReadLocalValue(StyleProperty) == DependencyProperty.UnsetValue)
+                menu.Style = dark;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++) stack.Push(VisualTreeHelper.GetChild(node, i));
+        }
     }
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)

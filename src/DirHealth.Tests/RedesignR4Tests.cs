@@ -357,17 +357,11 @@ public sealed class RedesignR4Tests : IDisposable
             vm.SelectedFinding = list[1];
             var view = Laid(new FindingsView { DataContext = vm }, 1280, 800);
             var grid = Find<DataGrid>((DependencyObject)view.FindName("ObjectsTable")).Single();
-            var menu = grid.ContextMenu!;
-            menu.PlacementTarget = grid;
-            menu.IsOpen = true;
-            try
-            {
-                Pump();
-                var dark = (Style)Application.Current.FindResource("DarkContextMenu");
-                Assert.True(ReferenceEquals(menu.Style, dark) || ReferenceEquals(menu.Style?.BasedOn, dark),
-                            "the objects table's context menu does not use DarkContextMenu");
-            }
-            finally { menu.IsOpen = false; }
+            view.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));   // the view is never shown here
+            var dark = Application.Current.FindResource("DarkContextMenu");
+            Assert.Same(dark, grid.ContextMenu!.Style);
+            // the split button's menu keeps its own style reference (not overwritten)
+            Assert.NotEqual(DependencyProperty.UnsetValue, Find<SplitButton>(view).Single().ContextMenu!.ReadLocalValue(FrameworkElement.StyleProperty));
         });
     }
 

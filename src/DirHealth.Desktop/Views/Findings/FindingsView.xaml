@@ -15,8 +15,6 @@
     <UserControl.Resources>
         <!-- Grouping by severity is switched on in code-behind (GroupBySeverity) -->
         <CollectionViewSource x:Key="FindingsSource" Source="{Binding FindingItems}" />
-        <!-- Every context menu in this view is dark, incl. the copy menu of the objects table -->
-        <Style TargetType="ContextMenu" BasedOn="{StaticResource DarkContextMenu}" />
 
         <Style x:Key="SectionLabel" TargetType="TextBlock" BasedOn="{StaticResource TextOverline}">
             <Setter Property="Margin" Value="0,16,0,4" />
