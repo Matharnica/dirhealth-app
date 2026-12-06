@@ -8,6 +8,14 @@ All notable changes to DirHealth are documented here.
 
 > Sprints 13–23 ship together as **3.0.0** once the live test against a real domain is done (major version: the score changes without any change in your AD, and old acknowledgements no longer hide findings).
 
+### Changed — Shell, dashboard and findings redesigned (UI redesign R2–R4)
+- **Title bar:** shows the domain and the time the data was read, a global search box (Ctrl+K, Enter opens AD Search with the term) and **the one "Run scan" button** (also F5). The dashboard no longer has a second "Run scan"; its header shows how old the data is. The status bar no longer repeats the scan time.
+- **Sidebar grouped** into Overview, Investigate, Identities and Infrastructure with a consistent icon set; all 16 pages stay, and the active page always stays visible.
+- **Dashboard:** score ring with a rating (Good / Fair / Poor), one notice for failed checks, "Fix first" ranked by points gained, a trend with axis and values. **Clicking a severity tile opens Findings filtered to that severity**; opening a single finding or category from the dashboard resets the filter.
+- **All dashboard exports** (PDF report, work list, workbook, scan JSON) are in one "Export" button.
+- **Findings list:** short titles with severity chips; sort by severity, points or affected objects, group by severity, search by rule ID. One Export button in the page header for findings and affected objects.
+- **Finding card:** affected objects come right after the header; repeated texts are gone; the exception form marks a missing reason or an invalid date.
+
 ### Changed — Shared page components, Domain Controllers as the first page (UI redesign R1b)
 - **Domain Controllers has the new page layout:** a page header with title, description and the last load result, Refresh and Export on the right; a row of key figures (domain controllers, global catalogs, FSMO role holders, end-of-life OS); a search box that filters the table as you type (Esc clears it).
 - **Export is one split button:** "Export CSV" exports the filtered rows; the arrow (or Alt+Down / F4) opens a dark menu with CSV and Excel, filtered or all, and "Visible columns only". Every export still writes the `.meta.txt` file.

@@ -39,7 +39,8 @@ public class RedesignR2Tests
     [Fact]
     public void ShellStatus_CachedResults_DoNotRepeatTheScanTime()
     {
-        var s = MainViewModel.ShellStatusFor("Last scan: 06.12.2026 14:03:11 — 13 finding(s)", 13);
+        // wave 1 integration: the dashboard flags its cache notice explicitly (no text-prefix check)
+        var s = MainViewModel.ShellStatusFor("Last scan: 06.12.2026 14:03:11 — 13 finding(s)", isCachedNotice: true, 13);
         Assert.DoesNotContain("06.12.2026", s);
         Assert.Contains("cached", s);
         Assert.Contains("13 finding(s)", s);
@@ -50,13 +51,13 @@ public class RedesignR2Tests
     [InlineData("Scan complete — 13 finding(s), 1 check(s) failed")]
     [InlineData("Scan failed: The server is not operational.")]
     public void ShellStatus_OtherMessages_PassThrough(string message) =>
-        Assert.Equal(message, MainViewModel.ShellStatusFor(message, 13));
+        Assert.Equal(message, MainViewModel.ShellStatusFor(message, isCachedNotice: false, 13));
 
     [Theory]
     [InlineData("")]
     [InlineData(null)]
     public void ShellStatus_Empty_IsReady(string? message) =>
-        Assert.Equal("Ready", MainViewModel.ShellStatusFor(message, 0));
+        Assert.Equal("Ready", MainViewModel.ShellStatusFor(message, isCachedNotice: false, 0));
 
     // ── global Run scan / global search (real ViewModels, no AD) ─────────────
 

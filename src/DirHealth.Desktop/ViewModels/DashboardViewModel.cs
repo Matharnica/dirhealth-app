@@ -36,7 +36,7 @@ public partial class DashboardViewModel : BaseViewModel
     [NotifyCanExecuteChangedFor(nameof(ExportFullReportCommand), nameof(ExportWorklistCommand),
                                 nameof(ExportWorkbookCommand), nameof(ExportScanJsonCommand))]
     [NotifyPropertyChangedFor(nameof(IsFirstRun), nameof(ScoreRating), nameof(ScoreValueText), nameof(ScoreFraction),
-                              nameof(ScoreNote), nameof(ScoreExtraNote), nameof(LastScanIso))]
+                              nameof(ScoreNote), nameof(ScoreExtraNote), nameof(LastScanIso), nameof(DataAgeText))]
     private string _lastScanTime = "Never";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SortedFindings), nameof(CriticalCount), nameof(HighCount), nameof(MediumCount), nameof(LowCount),
@@ -155,6 +155,34 @@ public partial class DashboardViewModel : BaseViewModel
         DateTime.TryParseExact(lastScanTime, "dd.MM.yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture,
                                System.Globalization.DateTimeStyles.None, out var t)
             ? "Last scan: " + t.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) : lastScanTime == "Never" ? "No scan yet" : lastScanTime;
+
+    /// <summary>Page header line (integration wave 1): "Data from 14 min ago" or "No scan yet". The status
+    /// text lives in the shell's status bar only — repeating it here showed it twice (and for a cached scan
+    /// the scan time three times).</summary>
+    public string DataAgeText => DataAgeFor(LastScanTime);
+
+    public static string DataAgeFor(string lastScanTime) =>
+        string.IsNullOrWhiteSpace(lastScanTime) || lastScanTime == "Never"
+            ? "No scan yet"
+            : "Data from " + new RelativeScanTimeConverter().Convert(lastScanTime, typeof(string), null!,
+                                                                     System.Globalization.CultureInfo.InvariantCulture);
+
+    // ── Cached results (integration wave 1) ─────────────────────────────────
+    // The shell used to recognise the cache notice by the prefix "Last scan:" of StatusMessage — that would
+    // break silently as soon as the text changed; the dashboard now says it explicitly.
+
+    private string? _cachedNotice;
+
+    /// <summary>True while <see cref="BaseViewModel.StatusMessage"/> is still the notice set when cached
+    /// results were loaded — any later status (scan, export, error) replaces it and this turns false.</summary>
+    public bool StatusIsCachedNotice => _cachedNotice is not null && StatusMessage == _cachedNotice;
+
+    /// <summary>Shows the cached-results notice and marks it as such (used by LoadCachedResults).</summary>
+    internal void ShowCachedNotice(string notice)
+    {
+        _cachedNotice = notice;
+        StatusMessage = notice;
+    }
 
     /// <summary>Opens Findings filtered to one severity ("Critical", "High", "Medium", "Low"); set by the shell.</summary>
     public Action<string>? NavigateToSeverity { get; set; }
@@ -348,7 +376,10 @@ public partial class DashboardViewModel : BaseViewModel
         refreshTimer.Tick += (_, _) =>
         {
             if (LastScanTime != "Never")
+            {
                 OnPropertyChanged(nameof(LastScanTime));
+                OnPropertyChanged(nameof(DataAgeText));
+            }
         };
         refreshTimer.Start();
     }
@@ -370,7 +401,7 @@ public partial class DashboardViewModel : BaseViewModel
         _totals               = cache.Totals;
         _cachedFormulaVersion = cache.FormulaVersion;
         RecomputeScore();
-        StatusMessage       = $"Last scan: {cache.LastScanTime} — {cache.FindingsCount} finding(s)";
+        ShowCachedNotice($"Last scan: {cache.LastScanTime} — {cache.FindingsCount} finding(s)");
     }
 
     [RelayCommand]
@@ -396,6 +427,7 @@ public partial class DashboardViewModel : BaseViewModel
     public async Task RunScanAsync()
     {
         IsBusy = true;
+        _cachedNotice = null;
         StatusMessage = "Scanning Active Directory…";
         try
         {

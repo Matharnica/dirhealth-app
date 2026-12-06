@@ -72,7 +72,7 @@ public partial class MainViewModel : BaseViewModel
     public string DataFromText => DataFrom(Dashboard.LastScanTime);
 
     /// <summary>Status bar, left: the dashboard's status, without repeating the scan time the title bar shows.</summary>
-    public string ShellStatus  => ShellStatusFor(Dashboard.StatusMessage, Dashboard.FindingsCount);
+    public string ShellStatus  => ShellStatusFor(Dashboard.StatusMessage, Dashboard.StatusIsCachedNotice, Dashboard.FindingsCount);
 
     /// <summary>LastScanTime is stored as "dd.MM.yyyy HH:mm:ss" (ScanCache format); shown as ISO date.</summary>
     internal static string DataFrom(string? lastScanTime)
@@ -85,14 +85,15 @@ public partial class MainViewModel : BaseViewModel
     }
 
     /// <summary>
-    /// The dashboard reports cached results as "Last scan: &lt;time&gt; — N finding(s)"; the time is
-    /// already in the title bar, so the status bar says what it means instead. Anything else
-    /// (scanning, complete, failed) passes through unchanged.
+    /// While the dashboard's status is still its cached-results notice (it says so explicitly via
+    /// <see cref="DashboardViewModel.StatusIsCachedNotice"/> — no longer by a "Last scan:" text prefix),
+    /// the status bar says what it means instead of repeating the scan time the title bar shows.
+    /// Anything else (scanning, complete, failed, export) passes through unchanged.
     /// </summary>
-    internal static string ShellStatusFor(string? status, int findingsCount)
+    internal static string ShellStatusFor(string? status, bool isCachedNotice, int findingsCount)
     {
         if (string.IsNullOrWhiteSpace(status)) return "Ready";
-        return status.StartsWith("Last scan:", StringComparison.Ordinal)
+        return isCachedNotice
             ? $"Showing cached results — {findingsCount} finding(s). Run a scan for live data."
             : status;
     }
@@ -197,8 +198,18 @@ public partial class MainViewModel : BaseViewModel
             });
         };
 
+        // Integration wave 1: a severity tile opens Findings filtered to that severity (R3 tiles → R4
+        // filter); a click on a category or a finding resets the filter, else the target could be hidden.
+        Dashboard.NavigateToSeverity = severity =>
+        {
+            Findings.LoadFindings(Dashboard.Findings, Dashboard.ComplianceScore);
+            Findings.ShowSeverity(Enum.TryParse<FindingSeverity>(severity, ignoreCase: true, out var s) ? s : null);
+            CurrentView = Findings;
+        };
+
         Dashboard.NavigateToCategory = category =>
         {
+            Findings.SeverityFilter  = "All";
             Findings.FilterText      = "";
             Findings.SelectedFinding = null;
             Findings.LoadFindings(Dashboard.Findings, Dashboard.ComplianceScore);
@@ -209,6 +220,7 @@ public partial class MainViewModel : BaseViewModel
 
         Dashboard.NavigateToFinding = finding =>
         {
+            Findings.SeverityFilter  = "All";
             Findings.FilterText      = "";
             Findings.SelectedFinding = null;
             Findings.LoadFindings(Dashboard.Findings, Dashboard.ComplianceScore);
