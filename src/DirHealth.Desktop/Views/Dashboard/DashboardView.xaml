@@ -305,7 +305,7 @@
                                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                                        VerticalAlignment="Center" Margin="0,0,4,0" />
                                             <TextBlock Text="affected  →" FontSize="12"
-                                                       Foreground="{StaticResource AccentHoverBrush}"
+                                                       Foreground="{StaticResource AccentTextBrush}"
                                                        VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Grid>

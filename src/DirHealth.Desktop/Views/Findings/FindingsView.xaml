@@ -189,7 +189,7 @@
                     <TextBlock Text="WHY IT MATTERS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
                     <TextBlock Text="{Binding SelectedRule.Why, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,10" />
-                    <TextBlock Text="HOW TO FIX" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource AccentHoverBrush}" />
+                    <TextBlock Text="HOW TO FIX" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource AccentTextBrush}" />
                     <TextBlock Text="{Binding SelectedRule.HowToFix, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,12" />
 
@@ -200,7 +200,7 @@
                         <StackPanel>
                             <DockPanel LastChildFill="False">
                                 <TextBlock DockPanel.Dock="Left" Text="FIX (POWERSHELL)" FontSize="10" FontWeight="SemiBold"
-                                           Foreground="{StaticResource AccentHoverBrush}" VerticalAlignment="Center" />
+                                           Foreground="{StaticResource AccentTextBrush}" VerticalAlignment="Center" />
                                 <Button DockPanel.Dock="Right" Content="Copy" Style="{StaticResource SecondaryButton}"
                                         Padding="10,2" FontSize="11" Command="{Binding CopyFixCommand}"
                                         AutomationProperties.Name="Copy fix command" />
@@ -237,7 +237,7 @@
                             <DataTemplate>
                                 <Button Content="{Binding Label, Mode=OneWay}" HorizontalAlignment="Left" Cursor="Hand"
                                         Background="Transparent" BorderThickness="0" Padding="0,2" FontSize="12"
-                                        Foreground="{StaticResource AccentHoverBrush}" ToolTip="{Binding Url, Mode=OneWay}"
+                                        Foreground="{StaticResource AccentTextBrush}" ToolTip="{Binding Url, Mode=OneWay}"
                                         Command="{Binding DataContext.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding Url}" />
                             </DataTemplate>

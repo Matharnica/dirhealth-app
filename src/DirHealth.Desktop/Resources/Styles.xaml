@@ -3,9 +3,14 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
                     xmlns:core="clr-namespace:DirHealth.Desktop.Core">
 
-    <!-- Fixed colors (accent + status — do not change with theme) -->
-    <Color x:Key="AccentColor">#6366F1</Color>
-    <Color x:Key="AccentHoverColor">#818CF8</Color>
+    <!-- Fixed colors (accent + status — do not change with theme).
+         Accent comes from Core/BrandPalette.cs — the same blue as the PDFs (H9). Accent/Hover/Pressed
+         are fills (white text ≥ 5.2:1); AccentText is the lighter step for text and links on the dark
+         surfaces (≥ 6.2:1) — never use AccentBrush for small text. -->
+    <x:Static x:Key="AccentColor"        Member="core:BrandPalette.AccentColor" />
+    <x:Static x:Key="AccentHoverColor"   Member="core:BrandPalette.AccentHoverColor" />
+    <x:Static x:Key="AccentPressedColor" Member="core:BrandPalette.AccentPressedColor" />
+    <x:Static x:Key="AccentTextColor"    Member="core:BrandPalette.AccentTextColor" />
     <Color x:Key="SuccessColor">#22C55E</Color>
     <Color x:Key="WarningColor">#F59E0B</Color>
     <Color x:Key="ErrorColor">#EF4444</Color>
@@ -17,6 +22,7 @@
 
     <SolidColorBrush x:Key="AccentBrush"         Color="{StaticResource AccentColor}" />
     <SolidColorBrush x:Key="AccentHoverBrush"    Color="{StaticResource AccentHoverColor}" />
+    <SolidColorBrush x:Key="AccentTextBrush"     Color="{StaticResource AccentTextColor}" />
     <SolidColorBrush x:Key="SuccessBrush"        Color="{StaticResource SuccessColor}" />
     <SolidColorBrush x:Key="WarningBrush"        Color="{StaticResource WarningColor}" />
     <SolidColorBrush x:Key="ErrorBrush"          Color="{StaticResource ErrorColor}" />
@@ -127,6 +133,28 @@
                                 </Storyboard>
                             </BeginStoryboard>
                         </EventTrigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <ColorAnimation Storyboard.TargetName="BdBg"
+                                                        Storyboard.TargetProperty="Color"
+                                                        To="{StaticResource AccentPressedColor}"
+                                                        Duration="0:0:0.05" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <ColorAnimation Storyboard.TargetName="BdBg"
+                                                        Storyboard.TargetProperty="Color"
+                                                        To="{StaticResource AccentHoverColor}"
+                                                        Duration="0:0:0.08" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
                         </Trigger>
@@ -251,12 +279,12 @@
                                 </Setter.Value>
                             </Setter>
                         </Trigger>
-                        <!-- Active page: accent stripe + accent foreground -->
+                        <!-- Active page: accent stripe + accent text (light step, readable on the hover background) -->
                         <Trigger Property="Tag">
                             <Trigger.Value><sys:Boolean>True</sys:Boolean></Trigger.Value>
                             <Setter TargetName="ActiveStripe" Property="Opacity" Value="1" />
                             <Setter TargetName="HoverBg" Property="Opacity" Value="1" />
-                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                            <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -441,7 +469,7 @@
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Border BorderBrush="{StaticResource AccentBrush}" BorderThickness="2"
+                    <Border BorderBrush="{StaticResource AccentTextBrush}" BorderThickness="2"
                             CornerRadius="6" Margin="-1" SnapsToDevicePixels="True" />
                 </ControlTemplate>
             </Setter.Value>
@@ -669,7 +697,7 @@
                             <Setter Property="Foreground" Value="White" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ChipBorder" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}" />
+                            <Setter TargetName="ChipBorder" Property="BorderBrush" Value="{StaticResource AccentTextBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

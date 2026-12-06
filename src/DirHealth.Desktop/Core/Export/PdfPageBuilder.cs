@@ -21,7 +21,7 @@ internal sealed class PdfPageBuilder
     internal static readonly XColor ColNavy        = XColor.FromArgb( 15,  23,  42); // #0f172a  cover, brand
     internal static readonly XColor ColNavy2       = XColor.FromArgb( 30,  41,  59); // #1e293b  cover panels
     internal static readonly XColor ColNavy3       = XColor.FromArgb( 51,  65,  85); // #334155  ring track
-    internal static readonly XColor ColAccent      = XColor.FromArgb( 37,  99, 235); // #2563eb  links, accents
+    internal static readonly XColor ColAccent      = FromRgb(BrandPalette.AccentRgb); // #2563eb  links, accents — same as the app (H9)
     internal static readonly XColor ColAccentSoft  = XColor.FromArgb(219, 234, 254); // #dbeafe
     internal static readonly XColor ColOnDarkMuted = XColor.FromArgb(148, 163, 184); // #94a3b8
     internal static readonly XColor ColOnDark      = XColor.FromArgb(226, 232, 240); // #e2e8f0

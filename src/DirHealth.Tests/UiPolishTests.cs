@@ -246,6 +246,63 @@ public class UiPolishTests
         Assert.True(hits.Count == 0, string.Join(", ", hits));
     }
 
+    // ── H9/H5 (design review 2026-12-06): one accent for app and PDF, readable accent text ──
+    private static readonly (byte R, byte G, byte B) White = (255, 255, 255);
+
+    [Fact]
+    public void Accent_IsThePdfBlue()
+    {
+        Assert.Equal(((byte)0x25, (byte)0x63, (byte)0xEB), BrandPalette.AccentRgb);
+        var pdf = DirHealth.Desktop.Core.Export.PdfPageBuilder.ColAccent;
+        Assert.Equal(BrandPalette.AccentRgb.R, (byte)pdf.R);
+        Assert.Equal(BrandPalette.AccentRgb.G, (byte)pdf.G);
+        Assert.Equal(BrandPalette.AccentRgb.B, (byte)pdf.B);
+    }
+
+    [Fact]
+    public void Accent_Fills_CarryWhiteText_AtLeastWcagAA()
+    {
+        foreach (var fill in new[] { BrandPalette.AccentRgb, BrandPalette.AccentHoverRgb, BrandPalette.AccentPressedRgb })
+            Assert.True(Contrast(White, fill) >= 4.5, $"white on {fill}: {Contrast(White, fill):0.00}");
+    }
+
+    // Every dark background the accent text sits on (Dark.xaml): ≥ 4.5:1 for small text,
+    // and the accent fill as a non-text mark (focus ring, tab underline) ≥ 3:1
+    [Theory]
+    [InlineData("BackgroundColor")]
+    [InlineData("SurfaceColor")]
+    [InlineData("NavHoverColor")]
+    [InlineData("SidebarBottomColor")]
+    public void Accent_Text_And_Marks_Contrast_OnDarkBackgrounds(string key)
+    {
+        var bg = DarkColor(key);
+        Assert.True(Contrast(BrandPalette.AccentTextRgb, bg) >= 4.5, $"AccentText on {key}: {Contrast(BrandPalette.AccentTextRgb, bg):0.00}");
+        Assert.True(Contrast(BrandPalette.AccentRgb, bg) >= 3.0, $"Accent mark on {key}: {Contrast(BrandPalette.AccentRgb, bg):0.00}");
+    }
+
+    // The old indigo must not come back as a hard-coded value; accents go through BrandPalette/Styles
+    [Fact]
+    public void Sources_HaveNoHardCodedIndigoAccent()
+    {
+        string[] indigo = ["6366F1", "818CF8", "4F46E5", "99, 102, 241"];
+        var hits = Directory.EnumerateFiles(DesktopDir(), "*.*", SearchOption.AllDirectories)
+            .Where(f => (f.EndsWith(".xaml") || f.EndsWith(".cs")) && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                        && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
+                        && !f.EndsWith("Light.xaml"))                       // Light theme is parked (not reachable)
+            .SelectMany(f => File.ReadLines(f).Select((l, i) => (f, i, l)))
+            .Where(x => indigo.Any(v => x.l.Contains(v, StringComparison.OrdinalIgnoreCase)))
+            .Select(x => $"{Path.GetFileName(x.f)}:{x.i + 1}").ToList();
+        Assert.True(hits.Count == 0, string.Join(", ", hits));
+    }
+
+    private static (byte R, byte G, byte B) DarkColor(string key)
+    {
+        var x = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml");
+        var hex = XDocument.Load(Path.Combine(DesktopDir(), "Resources", "Themes", "Dark.xaml"))
+            .Root!.Elements().Single(e => e.Name.LocalName == "Color" && (string?)e.Attribute(x + "Key") == key).Value.Trim().TrimStart('#');
+        return (Convert.ToByte(hex[0..2], 16), Convert.ToByte(hex[2..4], 16), Convert.ToByte(hex[4..6], 16));
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     /// <summary>WCAG 2.x contrast ratio of two sRGB colours (1 … 21).</summary>

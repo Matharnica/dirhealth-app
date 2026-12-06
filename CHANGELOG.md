@@ -14,6 +14,7 @@ All notable changes to DirHealth are documented here.
 - **Dark tabs:** the computer detail tabs (Overview, Disks, Local Admins, Logged On, Eventlog) no longer show white Windows tabs — dark headers with a blue underline for the active tab, hover highlight and a visible keyboard focus ring. The tables inside use the same look as every other table in the app.
 - **Sidebar: all entries fit at 1100×700** — lower rows, Settings stays pinned at the bottom. Scroll bars are thin again (6 px) instead of the wide system thumb that covered the entries.
 - **Findings: titles are readable.** The list grows with the window (at least 320 px), titles wrap to two lines instead of being cut off, and the full title shows as a tooltip.
+- **One accent colour for app and PDF reports:** the app uses the report blue (#2563EB) instead of indigo. Links and accent text on the dark background use a lighter blue (#60A5FA, at least 6.2:1 contrast) — before, accent text such as "HOW TO FIX" or the active sidebar entry had about 3.5–3.8:1.
 
 ### Security — WMI live details only on click, Kerberos only (review 2026-11-16, H1)
 - **Selecting a computer no longer connects to it.** The detail view shows AD data only; ping, disks, local admins, sessions and event log load when you click **Load live details (WMI)**. Selecting another computer discards the previous live data.

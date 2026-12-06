@@ -14,12 +14,12 @@
                    HorizontalAlignment="Center" Margin="0,0,0,16"
                    RenderOptions.BitmapScalingMode="HighQuality" />
             <TextBlock Text="DirHealth" FontSize="26" FontWeight="Bold"
-                       Foreground="#6366F1" HorizontalAlignment="Center" />
+                       Foreground="{StaticResource AccentTextBrush}" HorizontalAlignment="Center" />
             <TextBlock Text="Active Directory Health Monitor"
                        FontSize="11" Foreground="#94A3B8"
                        HorizontalAlignment="Center" Margin="0,4,0,24" />
             <ProgressBar IsIndeterminate="True" Width="180" Height="3"
-                         Background="#1A1D27" Foreground="#6366F1"
+                         Background="#1A1D27" Foreground="{StaticResource AccentBrush}"
                          BorderThickness="0" />
         </StackPanel>
     </Border>

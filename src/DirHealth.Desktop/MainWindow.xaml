@@ -108,7 +108,7 @@
                            RenderOptions.BitmapScalingMode="HighQuality"
                            VerticalAlignment="Center" Margin="0,0,7,0" />
                     <TextBlock FontSize="13" FontWeight="SemiBold"
-                               Foreground="{StaticResource AccentBrush}"
+                               Foreground="{StaticResource AccentTextBrush}"
                                VerticalAlignment="Center">
                         <Run Text="DirHealth" />
                         <Run Text=" v" /><Run Text="{Binding AppVersion, Mode=OneWay}"
@@ -295,7 +295,7 @@
 
                     <StackPanel Grid.Row="0">
                         <TextBlock Text="DirHealth" FontSize="18" FontWeight="Bold"
-                                   Foreground="{StaticResource AccentHoverBrush}" Margin="8,0,0,2" />
+                                   Foreground="{StaticResource AccentTextBrush}" Margin="8,0,0,2" />
                         <TextBlock Text="AD Health Monitor" FontSize="11"
                                    Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,12" />
                     </StackPanel>
