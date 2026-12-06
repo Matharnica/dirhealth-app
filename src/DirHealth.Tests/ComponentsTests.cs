@@ -238,10 +238,18 @@ public class ComponentsTests
 
             var split = Find<SplitButton>(view).Single();
             Assert.Same(vm.Table.ExportFilteredCommand, split.Command);
-            var commands = split.ContextMenu!.Items.OfType<MenuItem>().Select(i => i.Command).Where(c => c is not null).ToList();
-            Assert.Contains(vm.Table.ExportAllCommand, commands);
-            Assert.Contains(vm.Table.ExportXlsxFilteredCommand, commands);
-            Assert.Contains(vm.Table.ExportXlsxAllCommand, commands);
+            // the menu resolves its bindings once opened (it lives outside the visual tree)
+            Assert.True(split.OpenDropDown());
+            try
+            {
+                var items = split.ContextMenu!.Items.OfType<MenuItem>().ToList();
+                var commands = items.Select(i => i.Command).Where(c => c is not null).ToList();
+                Assert.Contains(vm.Table.ExportAllCommand, commands);
+                Assert.Contains(vm.Table.ExportXlsxFilteredCommand, commands);
+                Assert.Contains(vm.Table.ExportXlsxAllCommand, commands);
+                Assert.Contains(items, i => (i.Header as string) == "CSV (all 3)");
+            }
+            finally { split.ContextMenu!.IsOpen = false; }
             Assert.Equal(Visibility.Collapsed, ((Button)Find<DataTable>(view).Single().FindName("ExportButton")).Visibility);
 
             var tiles = Find<KpiTile>(view).ToList();

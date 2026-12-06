@@ -61,6 +61,10 @@ public class SplitButton : ContentControl
         if (ContextMenu is not { } menu) return false;
         if (menu.ReadLocalValue(StyleProperty) == DependencyProperty.UnsetValue && TryFindResource("DarkContextMenu") is Style dark)
             menu.Style = dark;
+        // The menu lives outside the visual tree: hand it this control's DataContext explicitly, so
+        // its item bindings (labels, commands) resolve the first time it opens.
+        if (menu.ReadLocalValue(DataContextProperty) == DependencyProperty.UnsetValue)
+            menu.SetBinding(DataContextProperty, new System.Windows.Data.Binding(nameof(DataContext)) { Source = this });
         menu.PlacementTarget = this;
         menu.Placement       = PlacementMode.Bottom;
         menu.IsOpen          = true;

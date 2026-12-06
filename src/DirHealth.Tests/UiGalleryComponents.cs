@@ -15,7 +15,7 @@ namespace DirHealth.Tests;
 /// texts at the smallest width (1100 px). Rendered as 00-gallery-components-*.png with the other
 /// previews (UI_PREVIEW_DIR); the two checks below run always.
 /// States are produced as in UiGalleryPreview.cs (pressed real, hover/focus = the template trigger's
-/// setters applied). The open menu is the real DarkContextMenu hosted in the page instead of a popup.
+/// setters applied). The open menu is the real DarkContextMenu, opened as a popup and captured into an image.
 /// What it does NOT check: the menu as a popup window, real keyboard navigation through it, DPI.
 /// </summary>
 public partial class UiPreviewTests
@@ -156,9 +156,8 @@ public partial class UiPreviewTests
         }
         root.Children.Add(grid);
 
-        // the open export menu (the real DarkContextMenu, hosted in the page), one item highlighted
-        var menuHost = new Border { HorizontalAlignment = HorizontalAlignment.Left, Child = ExportMenu() };
-        root.Children.Add(Row(Caption("SplitButton menu (open: 2nd item highlighted, Excel (all) disabled, last item checked)", 11), menuHost));
+        // the open export menu (real popup, captured), one item highlighted
+        root.Children.Add(Row(Caption("SplitButton menu (open: 2nd item highlighted, Excel (all) disabled, last item checked)", 11), OpenMenuSnapshot()));
         return Backdrop(root);
     }
 
@@ -257,9 +256,11 @@ public partial class UiPreviewTests
         return new PageHeader { Title = title, Subtitle = subtitle, Meta = meta, Actions = actions };
     }
 
-    private static ContextMenu ExportMenu()
+    // A ContextMenu cannot sit in a page, so the menu is opened for real (as a popup, through
+    // SplitButton.OpenDropDown — which also applies DarkContextMenu) and captured into an image.
+    private static FrameworkElement OpenMenuSnapshot()
     {
-        var menu = new ContextMenu { Style = (Style)Res("DarkContextMenu") };
+        var menu = new ContextMenu();
         menu.Items.Add(new MenuItem { Header = "CSV (2 filtered)" });
         menu.Items.Add(new MenuItem { Header = "CSV (all 5)" });
         menu.Items.Add(new Separator());
@@ -267,10 +268,29 @@ public partial class UiPreviewTests
         menu.Items.Add(new MenuItem { Header = "Excel (all 5)", IsEnabled = false });
         menu.Items.Add(new Separator());
         menu.Items.Add(new MenuItem { Header = "Visible columns only", IsCheckable = true, IsChecked = true });
-        Layout(menu, 240, 260);
-        var highlighted = (MenuItem)menu.Items[1];
-        highlighted.ApplyTemplate();
-        Simulate(highlighted, MenuItem.IsHighlightedProperty);
-        return menu;
+        var split = new SplitButton { Content = "Export CSV", Command = new RelayCommand(() => { }), ContextMenu = menu };
+        var host  = new Border { Child = split };
+        Layout(host, 300, 40);
+        if (!split.OpenDropDown()) throw new InvalidOperationException("menu did not open");
+        try
+        {
+            Flush();
+            menu.UpdateLayout();
+            var highlighted = (MenuItem)menu.Items[1];
+            highlighted.ApplyTemplate();
+            Simulate(highlighted, MenuItem.IsHighlightedProperty);
+            menu.UpdateLayout();
+            Flush();
+            int w = (int)Math.Ceiling(menu.ActualWidth), h = (int)Math.Ceiling(menu.ActualHeight);
+            if (w < 10 || h < 10) throw new InvalidOperationException($"menu not laid out ({w}x{h})");
+            var visual = new System.Windows.Media.DrawingVisual();
+            using (var dc = visual.RenderOpen())
+                dc.DrawRectangle(new System.Windows.Media.VisualBrush(menu), null, new Rect(0, 0, w, h));
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(w, h, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            bmp.Render(visual);
+            bmp.Freeze();
+            return new System.Windows.Controls.Image { Source = bmp, Width = w, Height = h, HorizontalAlignment = HorizontalAlignment.Left };
+        }
+        finally { menu.IsOpen = false; }
     }
 }
