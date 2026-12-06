@@ -88,15 +88,32 @@
         </comp:PageHeader>
 
         <Grid Grid.Row="1">
-            <!-- H2: list grows with the window (2 : 3); the splitter lets the admin widen it further -->
+            <!-- H2: list grows with the window (2 : 3); the splitter lets the admin widen it further.
+                 Polish P1: on a narrow page (ResponsiveLayout.OverlayBelowWidth, 1100×700 and smaller) the
+                 list takes the whole width; a selected finding opens its card over the list with
+                 "← Back to findings" (Esc does the same, the focus goes back to the row). The columns are
+                 switched in code-behind (ApplyWidthMode); guard: UiPreviewTests.Polish_*. -->
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*" MinWidth="340" MaxWidth="600" />
+                <ColumnDefinition x:Name="ListColumn" Width="2*" MinWidth="340" MaxWidth="600" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="3*" MinWidth="420" />
+                <ColumnDefinition x:Name="CardColumn" Width="3*" MinWidth="420" />
             </Grid.ColumnDefinitions>
 
-            <!-- Left: search, filters, list -->
-            <Grid Grid.Column="0">
+            <!-- Left: search, filters, list (Hidden, not Collapsed, under the card: keeps its scroll position) -->
+            <Grid x:Name="ListPane" Grid.Column="0">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding SelectedFinding, Converter={StaticResource NullToVisibility}}" Value="Visible" />
+                                    <Condition Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Hidden" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -224,11 +241,45 @@
 
             <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                           Background="Transparent" ResizeBehavior="PreviousAndNext" Focusable="False"
-                          ToolTip="Drag to resize the list" />
+                          ToolTip="Drag to resize the list">
+                <GridSplitter.Style>
+                    <Style TargetType="GridSplitter">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </GridSplitter.Style>
+            </GridSplitter>
 
-            <!-- Right: finding card -->
-            <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+            <!-- Right: finding card. Narrow page: over the list while a finding is selected, otherwise
+                 not shown (the list has the whole width, the "select a finding" hint is not needed) -->
+            <Border x:Name="CardPanel" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" CornerRadius="{StaticResource RadiusCard}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Grid.Column" Value="2" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding SelectedFinding, Converter={StaticResource NullToVisibility}}" Value="Visible" />
+                                    <Condition Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="Grid.Column" Value="0" />
+                                <Setter Property="Grid.ColumnSpan" Value="3" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                <Button x:Name="BackButton" DockPanel.Dock="Top" Style="{StaticResource OverlayBackButton}"
+                        Margin="20,16,20,0" Content="← Back to findings" Command="{Binding ClearSelectionCommand}"
+                        AutomationProperties.Name="Back to the findings list" />
                 <ScrollViewer x:Name="CardScroll" VerticalScrollBarVisibility="Auto" Padding="20,16,20,20">
                     <StackPanel>
                         <TextBlock Text="Select a finding to see the affected objects and how to fix it." TextWrapping="Wrap">
@@ -376,6 +427,7 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
+                </DockPanel>
             </Border>
         </Grid>
     </Grid>

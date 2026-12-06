@@ -21,7 +21,7 @@
         xmlns:timeline="clr-namespace:DirHealth.Desktop.Views.Timeline"
         xmlns:gpobrowser="clr-namespace:DirHealth.Desktop.Views.GpoBrowser"
         xmlns:dataquality="clr-namespace:DirHealth.Desktop.Views.DataQuality"
-        Title="DirHealth" Height="700" Width="1100" MinHeight="600" MinWidth="900"
+        Title="DirHealth" Height="700" Width="1100" MinHeight="560" MinWidth="960"
         Background="{DynamicResource BackgroundBrush}"
         WindowStartupLocation="CenterScreen">
 
@@ -175,7 +175,11 @@
         </Style>
     </Window.Resources>
 
-    <Grid>
+    <!-- Polish P1 (design re-review 2026-12-06 §4): minimum 960×560 — 1366×768 at 125 % leaves about
+         1093×574, 1920×1080 at 150 % about 1280×680. Below ~1210 px width the list/detail pages open the
+         detail over the list; below 760 px height the KPI tiles turn compact (TrackHeight → IsShort,
+         inherited by every page). Guards: UiPreviewTests.Polish_* (PolishResponsiveTests.cs). -->
+    <Grid comp:ResponsiveLayout.TrackHeight="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="36" />
             <RowDefinition Height="Auto" />

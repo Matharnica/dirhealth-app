@@ -19,9 +19,13 @@
         <Style x:Key="RefreshButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
             <Setter Property="Content" Value="↻  Refresh" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding ShowDetail}" Value="True">
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding ShowDetail}" Value="True" />
+                        <Condition Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="False" />
+                    </MultiDataTrigger.Conditions>
                     <Setter Property="Content" Value="↻" />
-                </DataTrigger>
+                </MultiDataTrigger>
             </Style.Triggers>
         </Style>
         <!-- Same for the export: "Export" instead of "Export CSV" in the narrow column, so the
@@ -29,23 +33,42 @@
         <Style x:Key="ExportSplit" TargetType="comp:SplitButton" BasedOn="{StaticResource {x:Type comp:SplitButton}}">
             <Setter Property="Content" Value="Export CSV" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding ShowDetail}" Value="True">
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding ShowDetail}" Value="True" />
+                        <Condition Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="False" />
+                    </MultiDataTrigger.Conditions>
                     <Setter Property="Content" Value="Export" />
-                </DataTrigger>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Polish P1: on a narrow page the detail lies over the list body (header stays); the body is
+             Hidden, not Collapsed — it keeps its layout and scroll position for "Back" -->
+        <Style x:Key="ListBodyStyle" TargetType="Grid">
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding ShowDetail}" Value="True" />
+                        <Condition Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Hidden" />
+                </MultiDataTrigger>
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
-    <Grid>
+    <Grid x:Name="Root">
         <!-- Wave 2: list | splitter | detail. Both sides are star columns, so the space is shared:
              list at least 340, detail panel at least 440 (column 472 = panel + margins 8 + 24) and at
              most 608. At 1100×700 (content 842) that gives list ~362 / detail 440, at 1280×800 about
              half each; the splitter moves the border. Detail closed: MaxWidth 0 collapses its column,
              also after a drag (the splitter writes Width, never MaxWidth). Layout guard:
-             UiPreviewTests.Wave2_BrowserDetail_ListAndDetailFit_AtSupportedSizes. -->
+             UiPreviewTests.Wave2_BrowserDetail_ListAndDetailFit_AtSupportedSizes.
+             Polish P1: on a narrow page the detail lies over the list body below the page header, with
+             "← Back to list" — same as UserBrowserView (code-behind ApplyWidthMode; guard UiPreviewTests.Polish_*). -->
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MinWidth="340" />
             <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" Style="{StaticResource DetailColumn}" />
+            <ColumnDefinition x:Name="DetailColumn" Width="*" Style="{StaticResource DetailColumn}" />
         </Grid.ColumnDefinitions>
 
         <!-- Left: Computer table (S14-2). Divider only while the detail is open. -->
@@ -54,18 +77,18 @@
                 <Style TargetType="Border">
                     <Setter Property="BorderThickness" Value="0" />
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding ShowDetail}" Value="True">
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding ShowDetail}" Value="True" />
+                                <Condition Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="False" />
+                            </MultiDataTrigger.Conditions>
                             <Setter Property="BorderThickness" Value="0,0,1,0" />
-                        </DataTrigger>
+                        </MultiDataTrigger>
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-        <Grid>
+        <Grid x:Name="ListArea">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
@@ -100,12 +123,21 @@
                 </comp:PageHeader.Actions>
             </comp:PageHeader>
 
-            <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2" Margin="0,0,0,8"
+            <Grid x:Name="ListBody" Grid.Row="1" Style="{StaticResource ListBodyStyle}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <ProgressBar Grid.Row="0" IsIndeterminate="True" Height="2" Margin="0,0,0,8"
                          Background="Transparent" Foreground="{StaticResource AccentBrush}" BorderThickness="0"
                          Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
 
             <!-- KPI row (loaded rows only); hidden while the detail is open — the list needs the room -->
-            <UniformGrid Grid.Row="2" Rows="1" Margin="0,0,0,16" Style="{StaticResource HiddenWhileDetailOpen}">
+            <UniformGrid Grid.Row="1" Rows="1" Margin="0,0,0,16" Style="{StaticResource HiddenWhileDetailOpen}">
                 <comp:KpiTile Margin="0,0,12,0" Label="Computers" Value="{Binding ComputerCount}"
                               Caption="{Binding EnabledCount, StringFormat='{}{0} enabled'}" IsUnavailable="{Binding HasError}" />
                 <comp:KpiTile Margin="0,0,12,0" Label="Disabled" Value="{Binding DisabledCount}"
@@ -143,7 +175,7 @@
             </UniformGrid>
 
             <!-- up to 360 wide, but never wider than the list column (narrow while the detail is open) -->
-            <Grid Grid.Row="3" Margin="0,0,0,8">
+            <Grid Grid.Row="2" Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" MaxWidth="360" />
                     <ColumnDefinition Width="Auto" />
@@ -154,7 +186,7 @@
             </Grid>
 
             <!-- S15-6: local quick filters (narrow the loaded list, no new query) -->
-            <WrapPanel Grid.Row="4" Margin="0,0,0,6">
+            <WrapPanel Grid.Row="3" Margin="0,0,0,6">
                 <TextBlock Text="Show only:" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,6"
                            Foreground="{DynamicResource TextSecondaryBrush}" />
                 <ToggleButton Style="{StaticResource FilterChip}" Content="Disabled"           IsChecked="{Binding ChipDisabled}" />
@@ -162,20 +194,28 @@
                               ToolTip="No replicated logon in 90 days (±14 d), or never logged on" />
             </WrapPanel>
 
-            <Grid Grid.Row="5">
+            <Grid Grid.Row="4">
                 <!-- Export sits in the page header -->
-                <shared:DataTable DataContext="{Binding Table}" ShowExport="False" />
+                <shared:DataTable x:Name="ComputerTable" DataContext="{Binding Table}" ShowExport="False" />
                 <!-- Shared empty / error state (S12-1) -->
                 <shared:ListStateOverlay />
+            </Grid>
             </Grid>
         </Grid>
         </Border>
 
         <!-- Right: Detail panel -->
-        <GridSplitter Grid.Column="1" Style="{StaticResource DetailSplitter}" />
+        <GridSplitter Grid.Column="1" Style="{StaticResource DetailSplitterResponsive}" />
+        <!-- Grid.Column / ColumnSpan / Margin are switched by ApplyWidthMode (code-behind): beside the
+             list here, over the list body on a narrow page -->
         <Border x:Name="DetailPanel" Grid.Column="2" Margin="8,20,24,20"
                 Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}">
-            <detail:ComputerDetailView DataContext="{Binding Detail}" />
+            <DockPanel>
+                <Button x:Name="BackButton" DockPanel.Dock="Top" Style="{StaticResource OverlayBackButton}"
+                        Content="← Back to list" Click="BackButton_Click"
+                        AutomationProperties.Name="Back to the computer list" />
+                <detail:ComputerDetailView DataContext="{Binding Detail}" />
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>

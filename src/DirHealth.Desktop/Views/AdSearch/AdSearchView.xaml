@@ -7,7 +7,56 @@
              xmlns:computerDetail="clr-namespace:DirHealth.Desktop.Views.ComputerDetail">
     <!-- AD search (redesign R6, design review H8): page header → search bar (type · query · Search)
          → tip for the mode / LDAP warning → two columns: results | detail. The former third column
-         (search form, 240 px) pushed the detail past the right edge at 1280. -->
+         (search form, 240 px) pushed the detail past the right edge at 1280.
+         Polish P1: on a narrow page (ResponsiveLayout.OverlayBelowWidth, 1100×700 and smaller) the detail
+         lies over the results (search bar stays) with "← Back to results"; Esc does the same and puts the
+         focus back on the result row. Guard: UiPreviewTests.Polish_*. -->
+    <UserControl.Resources>
+        <!-- conditions shared by the styles below: a detail is open AND the page is narrow -->
+        <Style x:Key="ResultsPaneStyle" TargetType="Grid">
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding ShowDetail}" Value="True" />
+                        <Condition Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <!-- Hidden, not Collapsed: keeps layout and scroll position for "Back" -->
+                    <Setter Property="Visibility" Value="Hidden" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="DetailPanelStyle" TargetType="Border">
+            <Setter Property="Grid.Column"     Value="1" />
+            <Setter Property="Width"           Value="440" />
+            <Setter Property="Margin"          Value="16,0,0,0" />
+            <Setter Property="BorderBrush"     Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1,0,0,0" />
+            <Setter Property="Padding"         Value="16,0,0,0" />
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding ShowDetail}" Value="True" />
+                        <Condition Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Grid.Column"     Value="0" />
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                    <Setter Property="Width"           Value="Auto" />
+                    <Setter Property="Margin"          Value="0" />
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="Padding"         Value="0" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- ✕ beside the results; over them the "Back" button takes its place -->
+        <Style x:Key="CloseDetailButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
     <Grid Margin="24,20,24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -71,11 +120,12 @@
         <Grid Grid.Row="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="300" />
-                <ColumnDefinition Width="Auto" />
+                <!-- 0 on a narrow page (code-behind): the detail then spans the results column -->
+                <ColumnDefinition x:Name="SearchDetailColumn" Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <!-- Results (S15-1): shared table; double-click / Enter opens the detail on the right (S15-2) -->
-            <Grid Grid.Column="0">
+            <Grid x:Name="ResultsPane" Grid.Column="0" Style="{StaticResource ResultsPaneStyle}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -90,7 +140,7 @@
                 <comp:Banner Grid.Row="1" Kind="Warn" Title="{Binding LimitHint, Mode=OneWay}"
                              Visibility="{Binding LimitHint, Converter={StaticResource StringToVisibility}}" />
 
-                <shared:DataTable Grid.Row="2" DataContext="{Binding Table}" />
+                <shared:DataTable x:Name="ResultsTable" Grid.Row="2" DataContext="{Binding Table}" />
 
                 <!-- Empty state after a search returns nothing -->
                 <TextBlock Grid.Row="2" Text="No results found." IsHitTestVisible="False"
@@ -124,8 +174,7 @@
 
             <!-- Detail next to the list (S15-2): list and selection stay; Esc or ✕ closes.
                  440 px: list (≥ 300) + detail fit the content area at 1100 and at 1280. -->
-            <Border x:Name="DetailPanel" Grid.Column="1" Width="440" Margin="16,0,0,0"
-                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="16,0,0,0"
+            <Border x:Name="DetailPanel" Style="{StaticResource DetailPanelStyle}"
                     Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -133,10 +182,13 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,8">
+                        <Button x:Name="BackButton" DockPanel.Dock="Left" Style="{StaticResource OverlayBackButton}"
+                                Margin="0,0,12,0" Content="← Back to results" Click="BackButton_Click"
+                                AutomationProperties.Name="Back to the search results" />
                         <ProgressBar DockPanel.Dock="Left" Width="120" Height="2" IsIndeterminate="True" VerticalAlignment="Center"
                                      Visibility="{Binding IsLoadingDetail, Converter={StaticResource BoolToVisibility}}" />
-                        <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource SecondaryButton}"
-                                Padding="10,0" Command="{Binding CloseDetailCommand}"
+                        <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource CloseDetailButton}"
+                                Padding="10,0" Click="BackButton_Click"
                                 ToolTip="Close (Esc)" AutomationProperties.Name="Close detail" />
                     </DockPanel>
 

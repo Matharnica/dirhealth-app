@@ -52,9 +52,11 @@ public partial class UiPreviewTests(ITestOutputHelper output)
 {
     private static readonly (int W, int H)[] Sizes = [(1280, 800), (1100, 700)];
 
-    // Wave 2: the window minimum (900×600) is rendered as a preview only — no layout guard: below
-    // 1100×700 the views may scroll or squeeze; the PNGs show where, for a human decision.
-    private static readonly (int W, int H)[] PreviewOnlySizes = [(900, 600)];
+    // Polish P1 (design re-review 2026-12-06 §4): the small sizes — 1093×574 (= 1366×768 at 125 %) and
+    // the new window minimum 960×560 (replaces the former 900×600 preview). Rendered for every view;
+    // the core content (title, export, detail header, WMI note, dashboard score + four tiles) has a
+    // hard layout guard there: Polish_KeyContent_Visible_AtSmallSizes (PolishResponsiveTests.cs).
+    private static readonly (int W, int H)[] PreviewOnlySizes = [(1093, 574), (960, 560)];
 
     [Fact]
     public void Render_EveryMainView_AsPng()

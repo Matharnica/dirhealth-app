@@ -1,7 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
-                    xmlns:core="clr-namespace:DirHealth.Desktop.Core">
+                    xmlns:core="clr-namespace:DirHealth.Desktop.Core"
+                    xmlns:comp="clr-namespace:DirHealth.Desktop.Components">
 
     <!-- Resource rule (R1a): colours that depend on the theme (Themes/Dark.xaml) are referenced with
          DynamicResource — ThemeManager replaces that dictionary at runtime. StaticResource only for
@@ -1874,6 +1875,32 @@
         <Style.Triggers>
             <DataTrigger Binding="{Binding ShowDetail}" Value="True">
                 <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ── Polish P1: list/detail on narrow pages (ResponsiveLayout.IsNarrow, set by the page) ──
+         Below ~1210 px window width the detail opens over the list instead of beside it. These two
+         styles are the shared parts; each page moves its detail panel itself (view resources). -->
+
+    <!-- "← Back to list" above a detail shown over its list; only on a narrow page. Esc does the same. -->
+    <Style x:Key="OverlayBackButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Margin"              Value="0,0,0,12" />
+        <Setter Property="ToolTip"             Value="Back to the list (Esc)" />
+        <Setter Property="Visibility"          Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- DetailSplitter, but never on a narrow page (the detail covers the list there, nothing to resize) -->
+    <Style x:Key="DetailSplitterResponsive" TargetType="GridSplitter" BasedOn="{StaticResource DetailSplitter}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding (comp:ResponsiveLayout.IsNarrow), RelativeSource={RelativeSource Self}}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
             </DataTrigger>
         </Style.Triggers>
     </Style>

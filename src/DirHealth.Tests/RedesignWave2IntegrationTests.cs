@@ -213,7 +213,9 @@ public partial class UiPreviewTests
                         () => { m.ComputerBrowser.Table.SelectedItem = null; m.ComputerBrowser.ShowDetail = false; },
                         ["ComputerName", "LoadLiveButton", "WmiNote"]),
                 };
-                foreach (var (w, h) in Sizes)
+                // Polish P1: only where the page is wide enough for list and detail side by side
+                // (1280×800); below that the detail lies over the list — PolishResponsiveTests.cs
+                foreach (var (w, h) in Sizes.Where(x => !ResponsiveLayout.IsOverlayWidth(x.W - ShellChromeWidth)))
                     foreach (var (viewName, vm, open, close, keys) in pages)
                     {
                         Show(app, shell, new Scene(viewName, vm, open), w, h);

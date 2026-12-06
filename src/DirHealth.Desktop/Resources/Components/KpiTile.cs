@@ -10,6 +10,9 @@ namespace DirHealth.Desktop.Components;
 /// <see cref="IsUnavailable"/> = the figure could not be determined (query/check failed): value "—",
 /// stripe and caption in state.failed (violet) — never the Critical red, never a plain 0.
 /// Not clickable (yet). Look: Resources/Components/KpiTile.xaml.
+/// Polish P1: <see cref="IsCompactLayout"/> = one line "value LABEL", smaller figure, caption only as
+/// tooltip — when <see cref="IsCompact"/> is set, or automatically in a low window
+/// (<see cref="ResponsiveLayout.IsShortProperty"/>, inherited from the window root).
 /// </summary>
 [TemplatePart(Name = "PART_Stripe",  Type = typeof(Border))]
 [TemplatePart(Name = "PART_Label",   Type = typeof(TextBlock))]
@@ -23,6 +26,16 @@ public class KpiTile : Control
     public static readonly DependencyProperty AccentProperty        = Reg(nameof(Accent),  typeof(Tone),   Tone.Neutral);
     public static readonly DependencyProperty IsUnavailableProperty = Reg(nameof(IsUnavailable), typeof(bool), false);
     public static readonly DependencyProperty UnavailableTextProperty = Reg(nameof(UnavailableText), typeof(string), "Not available");
+    public static readonly DependencyProperty IsCompactProperty     = Reg(nameof(IsCompact), typeof(bool), false);
+
+    /// <summary>The window is low (inherited from <see cref="ResponsiveLayout.TrackHeightProperty"/> on the window root).</summary>
+    public static readonly DependencyProperty IsShortProperty = ResponsiveLayout.IsShortProperty.AddOwner(typeof(KpiTile),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits, (d, _) => ((KpiTile)d).Update()));
+
+    private static readonly DependencyPropertyKey IsCompactLayoutKey = DependencyProperty.RegisterReadOnly(
+        nameof(IsCompactLayout), typeof(bool), typeof(KpiTile), new PropertyMetadata(false));
+    /// <summary>Effective form: <see cref="IsCompact"/> or a low window. The style switches the template on it.</summary>
+    public static readonly DependencyProperty IsCompactLayoutProperty = IsCompactLayoutKey.DependencyProperty;
 
     /// <summary>What the figure counts, in normal case ("Global catalogs"); rendered in capitals.</summary>
     public string Label   { get => (string)GetValue(LabelProperty);   set => SetValue(LabelProperty, value); }
@@ -36,6 +49,9 @@ public class KpiTile : Control
     public bool   IsUnavailable { get => (bool)GetValue(IsUnavailableProperty); set => SetValue(IsUnavailableProperty, value); }
     /// <summary>Caption while unavailable when <see cref="Caption"/> is empty.</summary>
     public string UnavailableText { get => (string)GetValue(UnavailableTextProperty); set => SetValue(UnavailableTextProperty, value); }
+    /// <summary>Always one line (value + label), regardless of the window height.</summary>
+    public bool   IsCompact { get => (bool)GetValue(IsCompactProperty); set => SetValue(IsCompactProperty, value); }
+    public bool   IsCompactLayout => (bool)GetValue(IsCompactLayoutProperty);
 
     private Border? _stripe;
     private TextBlock? _label, _value, _caption;
@@ -69,18 +85,24 @@ public class KpiTile : Control
     private void Update()
     {
         AutomationProperties.SetName(this, SpokenText);
+        // switches the template (style trigger) → OnApplyTemplate → Update again with the new parts
+        var compact = IsCompact || (bool)GetValue(IsShortProperty);
+        if (IsCompactLayout != compact) SetValue(IsCompactLayoutKey, compact);
         if (_value is null) return;   // before the template is applied
 
+        var caption = IsUnavailable && string.IsNullOrEmpty(Caption) ? UnavailableText : Caption;
+        // compact: the caption is not drawn — it stays reachable as tooltip (and in the spoken name)
+        var hidden  = compact && !string.IsNullOrEmpty(caption) ? $" — {caption}" : "";
+
         _label!.Text = (Label ?? "").ToUpperInvariant();
-        _label.ToolTip = string.IsNullOrEmpty(Label) ? null : Label;
+        _label.ToolTip = string.IsNullOrEmpty(Label) ? null : Label + hidden;
 
         _value.Text    = IsUnavailable ? "—" : Value;
-        _value.ToolTip = IsUnavailable ? UnavailableText : Value;
+        _value.ToolTip = (IsUnavailable ? UnavailableText : Value) + hidden;
         _value.SetResourceReference(TextBlock.ForegroundProperty, IsUnavailable ? "StateFailedBrush" : "TextPrimaryBrush");
 
-        var caption = IsUnavailable && string.IsNullOrEmpty(Caption) ? UnavailableText : Caption;
         _caption!.Text       = caption;
-        _caption.Visibility  = string.IsNullOrEmpty(caption) ? Visibility.Collapsed : Visibility.Visible;
+        _caption.Visibility  = compact || string.IsNullOrEmpty(caption) ? Visibility.Collapsed : Visibility.Visible;
         _caption.SetResourceReference(TextBlock.ForegroundProperty, IsUnavailable ? "StateFailedBrush" : "TextSecondaryBrush");
 
         var tone = IsUnavailable ? Tone.Failed : Accent;

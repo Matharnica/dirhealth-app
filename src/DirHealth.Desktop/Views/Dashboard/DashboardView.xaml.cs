@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using DirHealth.Desktop.Core;
@@ -35,10 +36,18 @@ public partial class DashboardView : UserControl
     private double                       _lastCanvasWidth;
     private double                       _lastCanvasHeight;
 
+    /// <summary>
+    /// Polish P1 (design re-review K2 rest): below this width of the tile row the four severity tiles
+    /// go 2 × 2 — in one row each tile would be ~95 px and cut "CRITICAL" to "CRITI…". 1100×700 and
+    /// 1093×574 keep one row; the 960 px window minimum gets two.
+    /// </summary>
+    internal const double SeverityTwoByTwoBelowWidth = 480;
+
     public DashboardView()
     {
         InitializeComponent();
         Loaded += (_, _) => DrawRing();
+        SeverityTiles.SizeChanged += (_, _) => ApplySeverityColumns();   // handler on our own element, no leak
         DataContextChanged += (_, _) =>
         {
             if (_currentVm != null && _handler != null)
@@ -63,6 +72,26 @@ public partial class DashboardView : UserControl
             DrawRing();
             DrawChart();
         };
+    }
+
+    private void ApplySeverityColumns()
+    {
+        var panel = Descendants(SeverityTiles).OfType<UniformGrid>().FirstOrDefault();
+        if (panel is null) return;
+        var columns = SeverityTiles.ActualWidth > 0 && SeverityTiles.ActualWidth < SeverityTwoByTwoBelowWidth ? 2 : 4;
+        if (panel.Columns == columns) return;
+        panel.Columns = columns;
+        panel.Rows    = 4 / columns;
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var d in Descendants(child)) yield return d;
+        }
     }
 
     // ── score ring (H7) ───────────────────────────────────────────────────────

@@ -4,7 +4,30 @@
     <!-- KpiTile (R1b): card surface, label "overline", value "title" step, caption "caption".
          Stripe colour, value/caption colours and the unavailable state are set by KpiTile.cs from
          the tone tokens (SetResourceReference = DynamicResource). Label and value trim with a tooltip,
-         the caption wraps. -->
+         the caption wraps.
+         Polish P1: compact form (IsCompactLayout — set by IsCompact or a window lower than 760 px): one
+         line "value LABEL" with the figure one step smaller, no caption (KpiTile.cs moves it into the
+         tooltip). Value and label sit in a WrapPanel: a tile too narrow for both puts the label on a
+         second line instead of cutting it ("CRITI…", design re-review K2 rest). -->
+    <ControlTemplate x:Key="KpiTileCompactTemplate" TargetType="comp:KpiTile">
+        <Border Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusCard}" Padding="10,6,12,6">
+            <DockPanel>
+                <Border x:Name="PART_Stripe" DockPanel.Dock="Left" Width="4" CornerRadius="2"
+                        Margin="0,0,8,0" Visibility="Collapsed" />
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="PART_Value" FontFamily="{DynamicResource FontFamilyUi}"
+                               FontSize="{DynamicResource FontSizeHeading}" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="PART_Label" Style="{DynamicResource TextOverline}"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <TextBlock x:Name="PART_Caption" Visibility="Collapsed" />
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+    </ControlTemplate>
+
     <Style TargetType="comp:KpiTile">
         <Setter Property="MinHeight" Value="76" />
         <Setter Property="Template">
@@ -33,5 +56,11 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsCompactLayout" Value="True">
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="Template" Value="{StaticResource KpiTileCompactTemplate}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 </ResourceDictionary>

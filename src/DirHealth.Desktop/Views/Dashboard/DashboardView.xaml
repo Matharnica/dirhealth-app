@@ -281,7 +281,9 @@
                 </Grid.RowDefinitions>
 
                 <!-- K2/N4: four severity tiles in a fixed row (never in a scroll area); a click opens
-                     Findings filtered to that severity. Counts = findings with open objects. -->
+                     Findings filtered to that severity. Counts = findings with open objects.
+                     Polish P1: 2 × 2 when the row is narrower than 480 px (code-behind, ApplySeverityColumns),
+                     compact tiles in a low window (KpiTile) — the label is never cut to "CRITI…". -->
                 <ItemsControl x:Name="SeverityTiles" Grid.Row="0" Margin="0,0,-10,12" Focusable="False"
                               ItemsSource="{Binding SeverityTiles, Mode=OneWay}">
                     <ItemsControl.ItemsPanel>
