@@ -162,6 +162,11 @@ public partial class UiPreviewTests(ITestOutputHelper output)
                     var dashExport = (DirHealth.Desktop.Components.SplitButton)dash.FindName("ExportButton");
                     foreach (var part in new[] { "PART_Primary", "PART_DropDown" })
                         CheckVisible(shell, (FrameworkElement)dashExport.Template.FindName(part, dashExport), dash, $"dashboard export {part} {w}x{h}", problems);
+                    // wave 1 integration: exactly one "Run scan" in the window (the shell's, §3.2) — the
+                    // dashboard header had its own primary button with the same label next to it
+                    var runScans = Find<Button>(shell, b => ReferenceEquals(b.Command, m.RunScanCommand)
+                                                         || ReferenceEquals(b.Command, m.Dashboard.RunScanCommand)).Count();
+                    if (runScans != 1) problems.Add($"dashboard {w}x{h}: {runScans} Run scan buttons, expected 1 (title bar)");
 
                     // H1: every sidebar entry visible without scrolling (incl. Settings, pinned below)
                     var navStyle = (Style)Application.Current.FindResource("SidebarNavButton");

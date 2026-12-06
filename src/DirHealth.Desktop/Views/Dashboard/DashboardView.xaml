@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:comp="clr-namespace:DirHealth.Desktop.Components">
     <!-- R3 dashboard (design review 2026-12-06 §3.3; K2, H7, M1, M12, N4, N10): page header with
-         "Run scan" and ONE export split button → one failed-checks banner → score ring | severity
+         data age and ONE export split button ("Run scan" is the shell's global button, §3.2 — wave 1
+         integration) → one failed-checks banner → score ring | severity
          tiles + "Fix first" → trend | changes since last scan. Everything is derived from data the
          view model already holds; colours only from tokens / SeverityPalette. Layout guard:
          UiPreviewTests.KeyContent_FullyVisible_AtSupportedSizes (1100×700 and 1280×800). -->
@@ -89,24 +90,18 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- ── Page header: data state left, "Run scan" + one export split button right (M1) ── -->
+        <!-- ── Page header: data age left, one export split button right (M1) ──
+             Wave 1 integration: no own "Run scan" here — the shell's title bar has THE global one (§3.2,
+             also F5); two primary buttons with the same label sat 80 px apart. The status text is not
+             repeated either: it is in the status bar (N2). -->
         <comp:PageHeader x:Name="Header" Grid.Row="0" Title="Dashboard" Margin="0,0,0,12"
+                         Meta="{Binding DataAgeText, Mode=OneWay}"
                          ToolTip="{Binding LastScanIso, Mode=OneWay}">
-            <comp:PageHeader.Meta>
-                <MultiBinding StringFormat="Last scan {0} · {1}" Mode="OneWay">
-                    <Binding Path="LastScanTime" Converter="{StaticResource RelativeScanTime}" Mode="OneWay" />
-                    <Binding Path="StatusMessage" Mode="OneWay" />
-                </MultiBinding>
-            </comp:PageHeader.Meta>
             <comp:PageHeader.Actions>
                 <StackPanel Orientation="Horizontal">
-                    <Button x:Name="RunScanButton" Style="{StaticResource PrimaryButton}" Content="▶  Run scan"
-                            Command="{Binding RunScanCommand}"
-                            IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
-                            ToolTip="Scan Active Directory again (F5) — read-only, nothing is changed" />
                     <!-- All four exports in one place; each keeps its CanExecute guard (live scan, not busy).
                          Left part = the PDF report, the arrow lists every format. -->
-                    <comp:SplitButton x:Name="ExportButton" Margin="8,0,0,0" Content="Export"
+                    <comp:SplitButton x:Name="ExportButton" Content="Export"
                                       DropDownLabel="All export formats"
                                       Command="{Binding ExportFullReportCommand}"
                                       ToolTip="{Binding ExportHint, Mode=OneWay}"
