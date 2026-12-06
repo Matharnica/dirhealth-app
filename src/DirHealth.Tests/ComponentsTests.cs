@@ -242,6 +242,7 @@ public class ComponentsTests
             Assert.True(split.OpenDropDown());
             try
             {
+                Pump();   // bindings of elements outside the tree attach on the dispatcher
                 var items = split.ContextMenu!.Items.OfType<MenuItem>().ToList();
                 var commands = items.Select(i => i.Command).Where(c => c is not null).ToList();
                 Assert.Contains(vm.Table.ExportAllCommand, commands);
@@ -315,6 +316,14 @@ public class ComponentsTests
         host.Arrange(new Rect(0, 0, w, h));
         host.UpdateLayout();
         return e;
+    }
+
+    private static void Pump()
+    {
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background,
+            new Action(() => frame.Continue = false));
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
     }
 
     private static void Lay(FrameworkElement e) => ((FrameworkElement)e.Parent).UpdateLayout();
