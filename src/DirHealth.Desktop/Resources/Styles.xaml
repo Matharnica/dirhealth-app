@@ -429,6 +429,10 @@
                             <Setter TargetName="Bd" Property="BorderBrush">
                                 <Setter.Value><DynamicResource ResourceKey="BorderBrush" /></Setter.Value>
                             </Setter>
+                            <!-- the dots dim too, like DarkTextBox text -->
+                            <Setter Property="Foreground">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
+                            </Setter>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
