@@ -8,6 +8,14 @@ All notable changes to DirHealth are documented here.
 
 > Sprints 13–23 ship together as **3.0.0** once the live test against a real domain is done (major version: the score changes without any change in your AD, and old acknowledgements no longer hide findings).
 
+### Changed — Dark controls and design tokens (UI redesign R1a)
+- **Checkboxes, radio buttons, date pickers and links are dark** instead of white Windows controls — in the login window, Settings, Findings, Timeline and both export dialogs. Every control shows hover, pressed, a visible keyboard focus ring and a distinct disabled look.
+- **Dates show as YYYY-MM-DD** in the exception expiry field, whatever the Windows date format is; the calendar drop-down is dark.
+- **Input fields have a visible border** (at least 3:1 contrast) — search boxes and drop-downs were hard to make out before.
+- **Selected table rows are highlighted in blue**, no longer the same grey as the row under the mouse.
+- **Disabled buttons look disabled** (grey) instead of a faded accent.
+- No more white square where a horizontal and a vertical scroll bar meet.
+
 ### Fixed — UI review 2026-12-06 (top 5)
 - **Computer detail: the WMI note is no longer cut off.** It wraps next to the "Load live details (WMI)" button and reads in full: "… with your own Windows account over Kerberos — no NTLM fallback." Before, the cut-off line read as "… with … fallback."
 - **Dashboard: all four severity tiles are always visible** — Critical, High, Medium and the new **Low** tile sit in one row under "Findings" instead of a scrolling side panel, where Medium was hidden and the block vanished entirely at 1100×700. Label left, count right (no more "Critical1").

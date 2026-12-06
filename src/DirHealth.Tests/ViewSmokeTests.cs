@@ -66,10 +66,11 @@ public class ViewSmokeTests(ITestOutputHelper output)
         {
             if (Application.Current is not null) return;
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            foreach (var name in new[] { "Themes/Dark.xaml", "Styles.xaml", "Strings.xaml", "Icons.xaml" })
+            // Dictionaries in App.xaml order (R1a: Tokens → theme → Styles …), read from the file
+            foreach (var source in AppXamlDictionaries())
                 app.Resources.MergedDictionaries.Add(new ResourceDictionary
                 {
-                    Source = new Uri($"pack://application:,,,/DirHealth;component/Resources/{name}"),
+                    Source = new Uri($"pack://application:,,,/DirHealth;component/{source}"),
                 });
             // Converters exactly as App.xaml declares them — read from the file, so a new
             // converter cannot be forgotten here.
@@ -79,15 +80,22 @@ public class ViewSmokeTests(ITestOutputHelper output)
         }
     }
 
-    private static IEnumerable<(string Type, string Key)> AppXamlConverters()
+    private static string AppXaml()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "src", "DirHealth.Desktop")))
             dir = dir.Parent;
-        var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "src", "DirHealth.Desktop", "App.xaml"));
-        return System.Text.RegularExpressions.Regex.Matches(xaml, @"<local:(\w+)\s+x:Key=""(\w+)""")
-            .Select(m => (m.Groups[1].Value, m.Groups[2].Value));
+        return File.ReadAllText(Path.Combine(dir!.FullName, "src", "DirHealth.Desktop", "App.xaml"));
     }
+
+    private static IEnumerable<(string Type, string Key)> AppXamlConverters() =>
+        System.Text.RegularExpressions.Regex.Matches(AppXaml(), @"<local:(\w+)\s+x:Key=""(\w+)""")
+            .Select(m => (m.Groups[1].Value, m.Groups[2].Value));
+
+    /// <summary>Merged dictionaries of App.xaml in their order, e.g. "Resources/Tokens.xaml".</summary>
+    internal static IReadOnlyList<string> AppXamlDictionaries() =>
+        System.Text.RegularExpressions.Regex.Matches(AppXaml(), @"<ResourceDictionary\s+Source=""([^""]+)""")
+            .Select(m => m.Groups[1].Value).ToList();
 
     [Fact]
     public void AppXamlConverters_AreFound()

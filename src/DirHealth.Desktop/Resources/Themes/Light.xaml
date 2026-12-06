@@ -9,6 +9,27 @@
     <Color x:Key="InputBorderColor">#CBD5E1</Color>
     <Color x:Key="NavHoverColor">#F1F5F9</Color>
 
+    <!-- R1a tokens: parity with Dark.xaml for K01 only — Light stays parked (not selectable) -->
+    <Color x:Key="TextMutedColor">#475569</Color>
+    <Color x:Key="InputErrorColor">#B91C1C</Color>
+    <Color x:Key="SelectedBackgroundColor">#DBEAFE</Color>
+    <Color x:Key="DisabledBackgroundColor">#F1F5F9</Color>
+    <Color x:Key="DisabledForegroundColor">#5B6577</Color>
+    <Color x:Key="StatusOkColor">#15803D</Color>
+    <Color x:Key="StatusOkBackgroundColor">#DCFCE7</Color>
+    <Color x:Key="StatusWarnColor">#A16207</Color>
+    <Color x:Key="StatusWarnBackgroundColor">#FEF9C3</Color>
+    <Color x:Key="StatusInfoColor">#0369A1</Color>
+    <Color x:Key="StatusInfoBackgroundColor">#E0F2FE</Color>
+    <Color x:Key="StatusNeutralColor">#475569</Color>
+    <Color x:Key="StatusNeutralBackgroundColor">#F1F5F9</Color>
+    <Color x:Key="StateFailedColor">#6D28D9</Color>
+    <Color x:Key="StateFailedBackgroundColor">#EDE9FE</Color>
+    <Color x:Key="StateNotApplicableColor">#4B5563</Color>
+    <Color x:Key="StateNotApplicableBackgroundColor">#F3F4F6</Color>
+    <Color x:Key="BannerErrorColor">#B91C1C</Color>
+    <Color x:Key="BannerErrorBackgroundColor">#FEE2E2</Color>
+
     <SolidColorBrush x:Key="BackgroundBrush"      Color="{StaticResource BackgroundColor}" />
     <SolidColorBrush x:Key="SurfaceBrush"         Color="{StaticResource SurfaceColor}" />
     <SolidColorBrush x:Key="BorderBrush"          Color="{StaticResource BorderColor}" />
@@ -17,6 +38,28 @@
     <SolidColorBrush x:Key="InputBackgroundBrush" Color="{StaticResource InputBackgroundColor}" />
     <SolidColorBrush x:Key="InputBorderBrush"     Color="{StaticResource InputBorderColor}" />
     <SolidColorBrush x:Key="NavHoverBrush"        Color="{StaticResource NavHoverColor}" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}" />
+    <SolidColorBrush x:Key="InputErrorBrush" Color="{StaticResource InputErrorColor}" />
+    <SolidColorBrush x:Key="SelectedBackgroundBrush" Color="{StaticResource SelectedBackgroundColor}" />
+    <SolidColorBrush x:Key="DisabledBackgroundBrush" Color="{StaticResource DisabledBackgroundColor}" />
+    <SolidColorBrush x:Key="DisabledForegroundBrush" Color="{StaticResource DisabledForegroundColor}" />
+    <SolidColorBrush x:Key="StatusOkBrush" Color="{StaticResource StatusOkColor}" />
+    <SolidColorBrush x:Key="StatusOkBackgroundBrush" Color="{StaticResource StatusOkBackgroundColor}" />
+    <SolidColorBrush x:Key="StatusWarnBrush" Color="{StaticResource StatusWarnColor}" />
+    <SolidColorBrush x:Key="StatusWarnBackgroundBrush" Color="{StaticResource StatusWarnBackgroundColor}" />
+    <SolidColorBrush x:Key="StatusInfoBrush" Color="{StaticResource StatusInfoColor}" />
+    <SolidColorBrush x:Key="StatusInfoBackgroundBrush" Color="{StaticResource StatusInfoBackgroundColor}" />
+    <SolidColorBrush x:Key="StatusNeutralBrush" Color="{StaticResource StatusNeutralColor}" />
+    <SolidColorBrush x:Key="StatusNeutralBackgroundBrush" Color="{StaticResource StatusNeutralBackgroundColor}" />
+    <SolidColorBrush x:Key="StateFailedBrush" Color="{StaticResource StateFailedColor}" />
+    <SolidColorBrush x:Key="StateFailedBackgroundBrush" Color="{StaticResource StateFailedBackgroundColor}" />
+    <SolidColorBrush x:Key="StateNotApplicableBrush" Color="{StaticResource StateNotApplicableColor}" />
+    <SolidColorBrush x:Key="StateNotApplicableBackgroundBrush" Color="{StaticResource StateNotApplicableBackgroundColor}" />
+    <SolidColorBrush x:Key="BannerErrorBrush" Color="{StaticResource BannerErrorColor}" />
+    <SolidColorBrush x:Key="BannerErrorBackgroundBrush" Color="{StaticResource BannerErrorBackgroundColor}" />
+    <SolidColorBrush x:Key="BannerWarnBackgroundBrush" Color="{StaticResource StatusWarnBackgroundColor}" />
+    <SolidColorBrush x:Key="BannerInfoBackgroundBrush" Color="{StaticResource StatusInfoBackgroundColor}" />
+    <SolidColorBrush x:Key="BannerFailedBackgroundBrush" Color="{StaticResource StateFailedBackgroundColor}" />
     <LinearGradientBrush x:Key="SidebarBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="{StaticResource SurfaceColor}" Offset="0" />
         <GradientStop Color="{StaticResource NavHoverColor}" Offset="1" />

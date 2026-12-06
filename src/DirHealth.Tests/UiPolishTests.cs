@@ -295,6 +295,146 @@ public class UiPolishTests
         Assert.True(hits.Count == 0, string.Join(", ", hits));
     }
 
+    // ── R1a (design review 2026-12-06 §3.1, advisor C): every token pair, read from Dark.xaml ──
+    // Names without a Dark.xaml key: "AccentText" / "Accent" (BrandPalette).
+    // What these do NOT check: whether a view actually uses the right token (UiPreviewTests' PNGs,
+    // human review), disabled text (exempt in WCAG), anti-aliasing at small sizes.
+    private static readonly string[] Surfaces =
+        ["BackgroundColor", "SurfaceColor", "NavHoverColor", "SidebarBottomColor", "InputBackgroundColor"];
+
+    // status/state/banner foreground → its own background
+    private static readonly (string Fg, string Bg)[] StatusPairs =
+    [
+        ("StatusOkColor",           "StatusOkBackgroundColor"),
+        ("StatusWarnColor",         "StatusWarnBackgroundColor"),
+        ("StatusInfoColor",         "StatusInfoBackgroundColor"),
+        ("StatusNeutralColor",      "StatusNeutralBackgroundColor"),
+        ("StateFailedColor",        "StateFailedBackgroundColor"),
+        ("StateNotApplicableColor", "StateNotApplicableBackgroundColor"),
+        ("BannerErrorColor",        "BannerErrorBackgroundColor"),
+    ];
+
+    public static IEnumerable<object[]> TextPairs()
+    {
+        foreach (var text in new[] { "TextPrimaryColor", "TextSecondaryColor", "TextMutedColor", "AccentText" })
+            foreach (var s in Surfaces) yield return [text, s];
+        // selected rows carry primary/secondary/link text — muted is not used there (documented in Dark.xaml)
+        foreach (var text in new[] { "TextPrimaryColor", "TextSecondaryColor", "AccentText" })
+            yield return [text, "SelectedBackgroundColor"];
+        foreach (var (fg, bg) in StatusPairs)
+        {
+            foreach (var s in new[] { "BackgroundColor", "SurfaceColor", "NavHoverColor", bg }) yield return [fg, s];
+            yield return ["TextPrimaryColor", bg];
+        }
+    }
+
+    public static IEnumerable<object[]> BoundaryPairs()
+    {
+        foreach (var s in Surfaces)
+        {
+            yield return ["InputBorderColor", s];    // border.input — WCAG 1.4.11
+            yield return ["InputErrorColor", s];
+            yield return ["AccentText", s];          // focus ring
+        }
+        yield return ["AccentText", "SelectedBackgroundColor"];
+        yield return ["Accent", "InputBackgroundColor"];   // checked box / radio fill
+    }
+
+    [Theory]
+    [MemberData(nameof(TextPairs))]
+    public void Tokens_Text_ContrastAtLeastWcagAA(string fg, string bg)
+    {
+        var ratio = Contrast(Token(fg), Token(bg));
+        Assert.True(ratio >= 4.5, $"{fg} on {bg}: {ratio:0.00}:1 < 4.5:1");
+    }
+
+    [Theory]
+    [MemberData(nameof(BoundaryPairs))]
+    public void Tokens_UiBoundary_ContrastAtLeast3(string fg, string bg)
+    {
+        var ratio = Contrast(Token(fg), Token(bg));
+        Assert.True(ratio >= 3.0, $"{fg} on {bg}: {ratio:0.00}:1 < 3:1");
+    }
+
+    // A status/state colour must not be mistaken for a severity (advisor C: warn amber vs High was
+    // ΔE ≈ 18). ΔE76 in CIELAB ≥ 20 against every severity accent from SeverityPalette.
+    [Fact]
+    public void Tokens_StatusAndState_StayAwayFromSeverity()
+    {
+        var problems = new List<string>();
+        foreach (var (fg, _) in StatusPairs.Where(p => !p.Fg.StartsWith("Banner")))
+            foreach (var s in Enum.GetValues<FindingSeverity>())
+            {
+                var d = DeltaE(Token(fg), SeverityPalette.Rgb(s));
+                if (d < 20) problems.Add($"{fg} vs {s}: ΔE {d:0.0}");
+            }
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    // Banner and chip backgrounds are their own tints, not the severity badge tints (§3.1 had them equal)
+    [Fact]
+    public void Tokens_StatusBackgrounds_DifferFromSeverityTints()
+    {
+        var problems = new List<string>();
+        foreach (var (_, bg) in StatusPairs)
+            foreach (var s in Enum.GetValues<FindingSeverity>())
+            {
+                var d = DeltaE(Token(bg), SeverityPalette.BadgeBackgroundRgb(s));
+                if (d < 10) problems.Add($"{bg} vs {s} badge: ΔE {d:0.0}");
+            }
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    [Fact]
+    public void Tokens_StatusColours_DistinctFromEachOther()
+    {
+        string[] coloured = ["StatusOkColor", "StatusWarnColor", "StatusInfoColor", "StateFailedColor"];
+        foreach (var a in coloured)
+            foreach (var b in coloured.Where(b => string.CompareOrdinal(a, b) < 0))
+                Assert.True(DeltaE(Token(a), Token(b)) >= 20, $"{a} vs {b}: ΔE {DeltaE(Token(a), Token(b)):0.0}");
+        Assert.True(DeltaE(Token("StatusNeutralColor"), Token("StateNotApplicableColor")) >= 10);
+        // selected must be told apart from hover (advisor C: both used NavHover)
+        Assert.True(DeltaE(Token("SelectedBackgroundColor"), Token("NavHoverColor")) >= 15);
+    }
+
+    // Self-test of ΔE: identical = 0, black/white = 100 (L* only)
+    [Fact]
+    public void DeltaE_Formula_MatchesKnownValues()
+    {
+        Assert.Equal(0.0, DeltaE((12, 34, 56), (12, 34, 56)), 6);
+        Assert.Equal(100.0, DeltaE((0, 0, 0), (255, 255, 255)), 0);
+    }
+
+    private static (byte R, byte G, byte B) Token(string key) => key switch
+    {
+        "AccentText" => BrandPalette.AccentTextRgb,
+        "Accent"     => BrandPalette.AccentRgb,
+        _            => DarkColor(key),
+    };
+
+    /// <summary>CIE76 colour difference (CIELAB, D65) of two sRGB colours.</summary>
+    private static double DeltaE((byte R, byte G, byte B) a, (byte R, byte G, byte B) b)
+    {
+        var (l1, a1, b1) = Lab(a);
+        var (l2, a2, b2) = Lab(b);
+        return Math.Sqrt((l1 - l2) * (l1 - l2) + (a1 - a2) * (a1 - a2) + (b1 - b2) * (b1 - b2));
+    }
+
+    private static (double L, double A, double B) Lab((byte R, byte G, byte B) c)
+    {
+        static double Lin(byte v)
+        {
+            double s = v / 255.0;
+            return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+        }
+        static double F(double t) => t > 0.008856 ? Math.Cbrt(t) : 7.787 * t + 16.0 / 116;
+        double r = Lin(c.R), g = Lin(c.G), b = Lin(c.B);
+        double x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+        double y =  0.2126 * r + 0.7152 * g + 0.0722 * b;
+        double z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+        return (116 * F(y) - 16, 500 * (F(x) - F(y)), 200 * (F(y) - F(z)));
+    }
+
     private static (byte R, byte G, byte B) DarkColor(string key)
     {
         var x = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml");
