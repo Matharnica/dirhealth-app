@@ -311,14 +311,21 @@
     </Style>
 
     <!-- TextBox Style. R1a: border.input (≥ 3:1) instead of the separator colour; states hover ·
-         focus (accent border) · disabled · error (Validation.HasError, in the template — the default
-         red adorner is switched off). -->
+         error · focus (accent border, wins over error) · disabled.
+         Wave 2: one input style for every form (R7's FormTextBox merged into it). Padding is applied
+         ONCE — WPF puts the control's Padding inside PART_ContentHost itself, so the host has no
+         margin (it used to get the Padding as Margin as well: text ~23 px in, 44 px high). Text 12 px
+         in (Padding 10 + the text view's own 2 px), height ControlHeight.
+         Error: Validation.HasError (ExceptionReason) or Tag="error" (login, no WPF validation).
+         Placeholder: any other Tag text, shown while the box is empty. -->
     <Style x:Key="DarkTextBox" TargetType="TextBox">
         <Setter Property="Background"      Value="{DynamicResource InputBackgroundBrush}" />
         <Setter Property="Foreground"      Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush"     Value="{DynamicResource InputBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding"         Value="10,6" />
+        <Setter Property="Padding"         Value="10,0" />
+        <Setter Property="MinHeight"       Value="{StaticResource ControlHeight}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FontSize"        Value="13" />
         <Setter Property="CaretBrush"      Value="{StaticResource AccentBrush}" />
         <Setter Property="Validation.ErrorTemplate" Value="{x:Null}" />
@@ -329,10 +336,10 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="6">
+                            CornerRadius="{StaticResource RadiusControl}">
                         <Grid>
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
-                            <!-- Q3: placeholder from Tag, shown while the box is empty (was never rendered) -->
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="Center" />
+                            <!-- Q3: placeholder from Tag, shown while the box is empty; sits where the text starts -->
                             <TextBlock x:Name="Watermark" Margin="{TemplateBinding Padding}" Padding="2,0,0,0"
                                        Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
@@ -350,13 +357,20 @@
                                 <Setter.Value><DynamicResource ResourceKey="TextSecondaryBrush" /></Setter.Value>
                             </Setter>
                         </Trigger>
-                        <Trigger Property="IsFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                        </Trigger>
                         <Trigger Property="Validation.HasError" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush">
                                 <Setter.Value><DynamicResource ResourceKey="InputErrorBrush" /></Setter.Value>
                             </Setter>
+                        </Trigger>
+                        <!-- "error" is a state, not a placeholder text -->
+                        <Trigger Property="Tag" Value="error">
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="InputErrorBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Watermark" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Background">
@@ -394,13 +408,16 @@
         </Setter>
     </Style>
 
-    <!-- PasswordBox Style: same states as DarkTextBox (no error state — nothing validates it) -->
+    <!-- PasswordBox Style: same metrics and states as DarkTextBox (Padding once, ControlHeight;
+         error only via Tag="error" — nothing validates a PasswordBox). -->
     <Style x:Key="DarkPasswordBox" TargetType="PasswordBox">
         <Setter Property="Background"      Value="{DynamicResource InputBackgroundBrush}" />
         <Setter Property="Foreground"      Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush"     Value="{DynamicResource InputBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding"         Value="10,6" />
+        <Setter Property="Padding"         Value="10,0" />
+        <Setter Property="MinHeight"       Value="{StaticResource ControlHeight}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FontSize"        Value="13" />
         <Setter Property="CaretBrush"      Value="{StaticResource AccentBrush}" />
         <Setter Property="Template">
@@ -410,13 +427,18 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="6">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
+                            CornerRadius="{StaticResource RadiusControl}">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush">
                                 <Setter.Value><DynamicResource ResourceKey="TextSecondaryBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="error">
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="InputErrorBrush" /></Setter.Value>
                             </Setter>
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
@@ -430,103 +452,6 @@
                                 <Setter.Value><DynamicResource ResourceKey="BorderBrush" /></Setter.Value>
                             </Setter>
                             <!-- the dots dim too, like DarkTextBox text -->
-                            <Setter Property="Foreground">
-                                <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
-                            </Setter>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- R7 (M14): form inputs for Login and Settings. DarkTextBox/DarkPasswordBox put their Padding on
-         the content host as Margin, and WPF applies the control's Padding inside the content host as
-         well — the text sat ~22 px in from the border and the box was 44 px high. These variants
-         leave the host without margin: text 12 px in (Padding 10 + the text view's own 2 px), height
-         ControlHeight. New keys instead of a fix of DarkTextBox, because that fix would move every
-         other view in the same wave; follow-up: move the remaining views over, then merge the keys.
-         Error state: Tag="error" (these forms do not use WPF validation). No placeholder text. -->
-    <Style x:Key="FormTextBox" TargetType="TextBox" BasedOn="{StaticResource DarkTextBox}">
-        <Setter Property="Padding"                  Value="10,0" />
-        <Setter Property="MinHeight"                Value="{StaticResource ControlHeight}" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="Bd"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{StaticResource RadiusControl}">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush">
-                                <Setter.Value><DynamicResource ResourceKey="TextSecondaryBrush" /></Setter.Value>
-                            </Setter>
-                        </Trigger>
-                        <Trigger Property="Tag" Value="error">
-                            <Setter TargetName="Bd" Property="BorderBrush">
-                                <Setter.Value><DynamicResource ResourceKey="InputErrorBrush" /></Setter.Value>
-                            </Setter>
-                        </Trigger>
-                        <Trigger Property="IsFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Bd" Property="Background">
-                                <Setter.Value><DynamicResource ResourceKey="DisabledBackgroundBrush" /></Setter.Value>
-                            </Setter>
-                            <Setter TargetName="Bd" Property="BorderBrush">
-                                <Setter.Value><DynamicResource ResourceKey="BorderBrush" /></Setter.Value>
-                            </Setter>
-                            <Setter Property="Foreground">
-                                <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
-                            </Setter>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <Style x:Key="FormPasswordBox" TargetType="PasswordBox" BasedOn="{StaticResource DarkPasswordBox}">
-        <Setter Property="Padding"                  Value="10,0" />
-        <Setter Property="MinHeight"                Value="{StaticResource ControlHeight}" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="PasswordBox">
-                    <Border x:Name="Bd"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{StaticResource RadiusControl}">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush">
-                                <Setter.Value><DynamicResource ResourceKey="TextSecondaryBrush" /></Setter.Value>
-                            </Setter>
-                        </Trigger>
-                        <Trigger Property="Tag" Value="error">
-                            <Setter TargetName="Bd" Property="BorderBrush">
-                                <Setter.Value><DynamicResource ResourceKey="InputErrorBrush" /></Setter.Value>
-                            </Setter>
-                        </Trigger>
-                        <Trigger Property="IsFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Bd" Property="Background">
-                                <Setter.Value><DynamicResource ResourceKey="DisabledBackgroundBrush" /></Setter.Value>
-                            </Setter>
-                            <Setter TargetName="Bd" Property="BorderBrush">
-                                <Setter.Value><DynamicResource ResourceKey="BorderBrush" /></Setter.Value>
-                            </Setter>
                             <Setter Property="Foreground">
                                 <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
                             </Setter>
@@ -1892,6 +1817,65 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Wave 2: list | detail split of Users and Computers. Both are bound to ShowDetail of the view's
+         DataContext. DetailColumn: closed = MaxWidth 0 (collapses the star column, also after a drag —
+         GridSplitter writes Width, never MaxWidth); open = panel 440–608 px + its margins 8/24. -->
+    <Style x:Key="DetailColumn" TargetType="ColumnDefinition">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MaxWidth" Value="0" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding ShowDetail}" Value="True">
+                <Setter Property="MinWidth" Value="472" />
+                <Setter Property="MaxWidth" Value="640" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Splitter between list and detail: 8 px grab area, a 2 px line on hover / keyboard focus
+         (arrow keys move it when focused). Only there while the detail is open. -->
+    <Style x:Key="DetailSplitter" TargetType="GridSplitter">
+        <Setter Property="Width"               Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment"   Value="Stretch" />
+        <Setter Property="ResizeDirection"     Value="Columns" />
+        <Setter Property="ResizeBehavior"      Value="PreviousAndNext" />
+        <Setter Property="Background"          Value="Transparent" />
+        <Setter Property="Cursor"              Value="SizeWE" />
+        <Setter Property="Focusable"           Value="True" />
+        <Setter Property="FocusVisualStyle"    Value="{x:Null}" />
+        <Setter Property="ToolTip"             Value="Drag to resize the list and the detail" />
+        <Setter Property="AutomationProperties.Name" Value="Resize list and detail" />
+        <Setter Property="Visibility"          Value="Collapsed" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Border Background="{TemplateBinding Background}">
+                        <Rectangle x:Name="Line" Width="2" HorizontalAlignment="Center" Margin="0,20"
+                                   Fill="Transparent" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Line" Property="Fill">
+                                <Setter.Value><DynamicResource ResourceKey="InputBorderBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Line" Property="Fill" Value="{StaticResource AccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Line" Property="Fill" Value="{StaticResource AccentTextBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding ShowDetail}" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
 </ResourceDictionary>

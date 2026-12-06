@@ -96,7 +96,8 @@ public static class ViewColumns
     public static IReadOnlyList<TableColumn<AdGpo>> Gpos { get; } =
     [
         // R5/N7: the GUID is export-only — in the grid it was cut off and of no use; it shows as the
-        // tooltip of the name instead
+        // tooltip of the name instead. Export-only columns are written by every export, also with
+        // "Visible columns only" (TableViewModel.ExportColumns).
         new("Display Name", g => g.DisplayName, nameof(AdGpo.DisplayName), toolTipPath: nameof(AdGpo.Guid)),
         Chip(new TableColumn<AdGpo>("Status", g => g.Status, nameof(AdGpo.Status)),
              g => CellChips.GpoStatus(g.Status)),

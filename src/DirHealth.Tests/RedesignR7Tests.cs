@@ -60,31 +60,28 @@ public sealed class RedesignR7Tests : IDisposable
     // ── form inputs (M14) ───────────────────────────────────────────────────
 
     // Text starts ~12 px inside the border (was ~23: DarkTextBox applied its Padding twice) and the
-    // box is ControlHeight high (was 44).
+    // box is ControlHeight high (was 44). Wave 2 merged R7's FormTextBox/FormPasswordBox into
+    // DarkTextBox/DarkPasswordBox — one input style; RedesignWave2IntegrationTests checks the rest.
     [Fact]
     public void FormInputs_TextIndent12_Height32()
     {
         ViewSmokeTests.OnSta(() =>
         {
             ViewSmokeTests.EnsureResources();
-            var box = new TextBox { Style = (Style)Application.Current.FindResource("FormTextBox"), Text = "contoso.local", Width = 300 };
-            var pwd = new PasswordBox { Style = (Style)Application.Current.FindResource("FormPasswordBox"), Password = "x", Width = 300 };
-            var old = new TextBox { Style = (Style)Application.Current.FindResource("DarkTextBox"), Text = "contoso.local", Width = 300 };
-            var panel = new StackPanel { Children = { box, pwd, old } };
+            var box = new TextBox { Style = (Style)Application.Current.FindResource("DarkTextBox"), Text = "contoso.local", Width = 300 };
+            var pwd = new PasswordBox { Style = (Style)Application.Current.FindResource("DarkPasswordBox"), Password = "x", Width = 300 };
+            var panel = new StackPanel { Children = { box, pwd } };
             Laid(panel, 400, 200);
 
             Assert.Equal(32, box.ActualHeight, 0.5);
             Assert.Equal(32, pwd.ActualHeight, 0.5);
-            var indent    = TextIndent(box);
-            var oldIndent = TextIndent(old);
-            Assert.InRange(indent, 9, 14);
+            Assert.InRange(TextIndent(box), 9, 14);
             Assert.InRange(TextIndent(pwd), 9, 14);
-            Assert.True(oldIndent > indent + 6, $"control: DarkTextBox indent {oldIndent:0.0}, form {indent:0.0}");
         });
     }
 
     // left edge of the text view inside the control (internal type, found by name)
-    private static double TextIndent(Control c)
+    internal static double TextIndent(Control c)
     {
         var view = Descendants(c).OfType<FrameworkElement>().FirstOrDefault(e => e.GetType().Name == "TextBoxView")
                    ?? throw new InvalidOperationException($"{c.GetType().Name}: no TextBoxView");
@@ -323,7 +320,7 @@ public sealed class RedesignR7Tests : IDisposable
     private static IEnumerable<T> Find<T>(DependencyObject root) where T : DependencyObject =>
         Descendants(root).OfType<T>();
 
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    internal static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
         var stack = new Stack<DependencyObject>();
         stack.Push(root);
@@ -385,7 +382,7 @@ public partial class UiPreviewTests
                     foreach (var withError in new[] { false, true })
                     {
                         var vm = new LoginViewModel(new AdConnector()) { Domain = "contoso.local", Username = @"CONTOSO\adm.jwagner" };
-                        if (withError) vm.ErrorMessage = @"contoso.local\CONTOSO\adm.jwagner is not a member of Domain Admins.";
+                        if (withError) vm.ErrorMessage = @"CONTOSO\adm.jwagner is not a member of Domain Admins.";
                         var (screen, login) = LoginScreen(vm);
                         Settle(screen, w, h);
                         var names = new List<string> { "Brand", "FormTitle", "DomainInput", "UsernameInput", "PasswordBox",

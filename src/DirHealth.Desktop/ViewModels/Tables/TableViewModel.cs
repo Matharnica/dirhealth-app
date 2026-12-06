@@ -80,9 +80,14 @@ public abstract partial class TableViewModel : ObservableObject
         ColumnsChanged?.Invoke();
     }
 
-    /// <summary>Columns an export writes: all (default) or only the visible grid columns.</summary>
+    /// <summary>
+    /// Columns an export writes: all (default), or without the grid columns the user hid. Export-only
+    /// columns (no BindingPath — GPO GUID, SID, DN) stay in either way: the column chooser cannot show
+    /// or hide them, so "Visible columns only" must not drop them silently (wave 2: the GPO export
+    /// lost its GUID once R5 made it export-only).
+    /// </summary>
     public IReadOnlyList<ITableColumn> ExportColumns =>
-        ExportVisibleOnly ? Columns.Where(c => c.BindingPath is not null && !_hidden.Contains(c.Header)).ToList() : Columns;
+        ExportVisibleOnly ? Columns.Where(c => c.BindingPath is null || !_hidden.Contains(c.Header)).ToList() : Columns;
 
     /// <summary>Name used in the export file name and the metadata ("Users", "Computers" …).</summary>
     public string ViewName { get; }

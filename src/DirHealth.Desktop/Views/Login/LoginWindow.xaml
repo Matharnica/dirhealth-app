@@ -13,14 +13,14 @@
     </shell:WindowChrome.WindowChrome>
     <Window.Resources>
         <!-- R7: the three inputs turn input.error while the login shows an error, focus still wins -->
-        <Style x:Key="LoginTextBox" TargetType="TextBox" BasedOn="{StaticResource FormTextBox}">
+        <Style x:Key="LoginTextBox" TargetType="TextBox" BasedOn="{StaticResource DarkTextBox}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding HasError}" Value="True">
                     <Setter Property="Tag" Value="error"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="LoginPasswordBox" TargetType="PasswordBox" BasedOn="{StaticResource FormPasswordBox}">
+        <Style x:Key="LoginPasswordBox" TargetType="PasswordBox" BasedOn="{StaticResource DarkPasswordBox}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding HasError}" Value="True">
                     <Setter Property="Tag" Value="error"/>

@@ -22,8 +22,11 @@
                                 <TextBlock x:Name="PART_Value" FontFamily="{DynamicResource FontFamilyUi}"
                                            FontSize="{DynamicResource FontSizeTitle}" FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                <!-- wave 2: wrap between words only — a narrow tile (900×600) broke
+                                     "findings" into "findin|gs"; a word that does not fit ends in "…" -->
                                 <TextBlock x:Name="PART_Caption" Style="{DynamicResource TextCaption}"
-                                           TextWrapping="Wrap" Visibility="Collapsed" />
+                                           TextWrapping="WrapWithOverflow" TextTrimming="CharacterEllipsis"
+                                           Visibility="Collapsed" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
