@@ -149,6 +149,19 @@ public partial class UiPreviewTests(ITestOutputHelper output)
                         if (tile is null) problems.Add($"{sev} tile {w}x{h}: missing");
                         else CheckVisible(shell, tile, dash, $"{sev} tile {w}x{h}", problems);
                     }
+                    // R3: score ring + value, the failed-checks banner with its action, at least three
+                    // "Fix first" rows and both parts of the export split button
+                    foreach (var name in new[] { "ScoreRing", "ScoreValue", "FailedBanner" })
+                        CheckVisible(shell, (FrameworkElement)dash.FindName(name), dash, $"dashboard {name} {w}x{h}", problems);
+                    var banner = (Control)dash.FindName("FailedBanner");
+                    CheckVisible(shell, (FrameworkElement)banner.Template.FindName("Action", banner), dash, $"dashboard banner action {w}x{h}", problems);
+                    var fixList = (ItemsControl)dash.FindName("FixFirstList");
+                    if (fixList.Items.Count < 3) problems.Add($"dashboard fix first {w}x{h}: {fixList.Items.Count} rows, expected ≥ 3");
+                    for (int i = 0; i < Math.Min(3, fixList.Items.Count); i++)
+                        CheckVisible(shell, (FrameworkElement)fixList.ItemContainerGenerator.ContainerFromIndex(i), dash, $"dashboard fix first row {i + 1} {w}x{h}", problems);
+                    var dashExport = (DirHealth.Desktop.Components.SplitButton)dash.FindName("ExportButton");
+                    foreach (var part in new[] { "PART_Primary", "PART_DropDown" })
+                        CheckVisible(shell, (FrameworkElement)dashExport.Template.FindName(part, dashExport), dash, $"dashboard export {part} {w}x{h}", problems);
 
                     // H1: every sidebar entry visible without scrolling (incl. Settings, pinned below)
                     var navStyle = (Style)Application.Current.FindResource("SidebarNavButton");

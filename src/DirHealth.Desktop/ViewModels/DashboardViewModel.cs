@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DirHealth.Desktop.Components;
 using DirHealth.Desktop.Core.AD;
 using DirHealth.Desktop.Core.AD.Models;
 using DirHealth.Desktop.Core.Export;
@@ -23,7 +24,9 @@ public partial class DashboardViewModel : BaseViewModel
     private List<string> _cachedDomainAdmins      = [];
     private bool         _liveScanCompleted;
 
-    [ObservableProperty] private int    _complianceScore;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScoreRating), nameof(ScoreValueText), nameof(ScoreFraction))]
+    private int _complianceScore;
     [ObservableProperty] private int    _findingsCount;
     [ObservableProperty] private int    _inactiveUsersCount;
     [ObservableProperty] private int    _passwordIssuesCount;
@@ -32,17 +35,22 @@ public partial class DashboardViewModel : BaseViewModel
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ExportFullReportCommand), nameof(ExportWorklistCommand),
                                 nameof(ExportWorkbookCommand), nameof(ExportScanJsonCommand))]
-    [NotifyPropertyChangedFor(nameof(IsFirstRun))]
+    [NotifyPropertyChangedFor(nameof(IsFirstRun), nameof(ScoreRating), nameof(ScoreValueText), nameof(ScoreFraction),
+                              nameof(ScoreNote), nameof(ScoreExtraNote), nameof(LastScanIso))]
     private string _lastScanTime = "Never";
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SortedFindings), nameof(CriticalCount), nameof(HighCount), nameof(MediumCount), nameof(LowCount))]
+    [NotifyPropertyChangedFor(nameof(SortedFindings), nameof(CriticalCount), nameof(HighCount), nameof(MediumCount), nameof(LowCount),
+                              nameof(FixFirst), nameof(DiffRows))]
     private List<AdFinding> _findings = [];
-    [ObservableProperty] private ScanDiff? _lastDiff;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DiffRows), nameof(DiffSummary), nameof(DiffScoreText))]
+    private ScanDiff? _lastDiff;
     [ObservableProperty] private bool _hasDiff;
 
     /// <summary>Status of every check in the last scan (S16-4).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CheckSummary), nameof(FailedChecks), nameof(HasFailedChecks), nameof(FailedChecksNote))]
+    [NotifyPropertyChangedFor(nameof(CheckSummary), nameof(FailedChecks), nameof(HasFailedChecks), nameof(FailedChecksNote),
+                              nameof(FailedChecksTitle), nameof(FailedChecksDetail), nameof(ScoreMayBeLowerText))]
     private List<CheckResult> _checks = [];
 
     public List<CheckResult> FailedChecks => Checks.Where(c => c.Status == CheckStatus.Failed).ToList();
@@ -87,7 +95,9 @@ public partial class DashboardViewModel : BaseViewModel
     // ── Score v2 (ADR 0002), recomputed from raw scan data + exceptions ────────
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ScoreDisplay), nameof(ScoreCoverageText), nameof(ScoreBreakdown), nameof(ScoreNote),
-                              nameof(ScoreBreakdownTop), nameof(ScoreBreakdownMore))]
+                              nameof(ScoreBreakdownTop), nameof(ScoreBreakdownMore), nameof(FixFirst), nameof(ScoreRating),
+                              nameof(ScoreValueText), nameof(ScoreFraction), nameof(ScoreMayBeLower), nameof(ScoreMayBeLowerText),
+                              nameof(ScoreExtraNote))]
     private ScoreResult? _scoreResult;
 
     /// <summary>"74", "≤ 74" (some checks failed) or "n/a"; old caches show their stored number.</summary>
@@ -134,6 +144,135 @@ public partial class DashboardViewModel : BaseViewModel
 
     public static int CountOpen(IEnumerable<AdFinding> findings, FindingSeverity severity) =>
         findings.Count(f => f.Severity == severity && !f.IsAcknowledged);
+
+    // ── R3 dashboard (design review §3.3): presentation only, derived from data already loaded ──
+
+    /// <summary>Time of the last scan as ISO date for the header tooltip ("2026-12-06 09:14"); the stored
+    /// text stays in its cache format.</summary>
+    public string LastScanIso => IsoScanTime(LastScanTime);
+
+    public static string IsoScanTime(string lastScanTime) =>
+        DateTime.TryParseExact(lastScanTime, "dd.MM.yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture,
+                               System.Globalization.DateTimeStyles.None, out var t)
+            ? "Last scan: " + t.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) : lastScanTime == "Never" ? "No scan yet" : lastScanTime;
+
+    /// <summary>Opens Findings filtered to one severity ("Critical", "High", "Medium", "Low"); set by the shell.</summary>
+    public Action<string>? NavigateToSeverity { get; set; }
+
+    /// <summary>One word for the score, same thresholds as the PDF ring (≥80 / ≥60).</summary>
+    public static string RatingFor(int score) => score >= 80 ? "Good" : score >= 60 ? "Fair" : "Poor";
+
+    /// <summary>"Good" / "Fair" / "Poor"; empty before the first scan and when no score could be computed.</summary>
+    public string ScoreRating => IsFirstRun || ScoreResult is { Available: false } ? "" : RatingFor(ComplianceScore);
+
+    /// <summary>The number inside the ring — without "≤" (the "may be lower" line says that in words).</summary>
+    public string ScoreValueText => IsFirstRun ? "—" : ScoreResult is { Available: false } ? "n/a" : ComplianceScore.ToString();
+
+    /// <summary>How full the ring is, 0..1.</summary>
+    public double ScoreFraction => IsFirstRun || ScoreResult is { Available: false } ? 0 : Math.Clamp(ComplianceScore, 0, 100) / 100.0;
+
+    /// <summary>Failed checks: the score is an upper bound (ADR 0002).</summary>
+    public bool ScoreMayBeLower => ScoreResult is { IsUpperBound: true };
+
+    public string ScoreMayBeLowerText => MayBeLowerText(ScoreMayBeLower, FailedChecks.Count);
+
+    /// <summary><see cref="ScoreNote"/> without the upper-bound case, which <see cref="ScoreMayBeLowerText"/> already says.</summary>
+    public string ScoreExtraNote => ScoreMayBeLower ? "" : ScoreNote;
+
+    /// <summary>Tooltip of the export button: why it is disabled, or what the left part does (M1).</summary>
+    public string ExportHint => _liveScanCompleted
+        ? "Full report as PDF — the arrow lists the work list, workbook and scan JSON"
+        : "Run a scan first — exports use the data of a live scan";
+
+    public static string MayBeLowerText(bool upperBound, int failed) => !upperBound ? ""
+        : failed > 0 ? $"May be lower — {failed} check{(failed == 1 ? "" : "s")} could not run."
+        : "May be lower — some checks could not run.";
+
+    /// <summary>Tooltip of the "may be lower" line: why a failed check caps the score from above.</summary>
+    public string UpperBoundExplanation =>
+        "A check that could not run found nothing, because it did not look. When it runs again it can only " +
+        "lower the score, never raise it, so the number shown is the best case.";
+
+    /// <summary>Change against the previous scan, e.g. "▼ −4 since last scan"; empty with less than two scans.</summary>
+    public string ScoreDeltaText => DeltaTextFor(ScoreHistory);
+
+    public static string DeltaTextFor(IReadOnlyList<ScoreEntry> history)
+    {
+        if (history.Count < 2) return "";
+        if (!ScoreHistoryStore.Comparable(history)) return "New score formula — not comparable";
+        var d = history[^1].Score - history[^2].Score;
+        return d > 0 ? $"▲ +{d} since last scan" : d < 0 ? $"▼ −{-d} since last scan" : "No change since last scan";
+    }
+
+    // Failed checks: one banner (Kind = Failed), the per-check lines on demand
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FailedChecksDetail), nameof(FailedChecksActionText))]
+    private bool _showFailedCheckDetails;
+
+    public string FailedChecksTitle => FailedTitleFor(FailedChecks.Count);
+
+    public static string FailedTitleFor(int failed) => failed == 0 ? ""
+        : $"{failed} check{(failed == 1 ? "" : "s")} could not run — the score may be lower.";
+
+    /// <summary>Collapsed: one sentence why. Expanded: one line per failed check with its reason.</summary>
+    public string FailedChecksDetail => ShowFailedCheckDetails
+        ? string.Join("\n", FailedChecks.Select(c => $"{c.RuleId}  {ScanDiffCalculator.ReadableCategory(c.Category)}: {c.Reason}"))
+        : "They found nothing because they did not look, so their issues are missing from the findings.";
+
+    public string FailedChecksActionText => ShowFailedCheckDetails ? "Hide checks" : "Show checks";
+
+    /// <summary>"Fix first": every finding, largest score gain first (R3). Rows without points
+    /// (old cache, fully excepted) follow by severity, so nothing drops off the dashboard.</summary>
+    public List<FixFirstRow> FixFirst => FixFirstOf(Findings, ScoreResult);
+
+    public static List<FixFirstRow> FixFirstOf(IEnumerable<AdFinding> findings, ScoreResult? score) =>
+        findings.Select(f => new FixFirstRow(f, f.IsAcknowledged ? 0 : score?.PointsFor(f.Category) ?? 0))
+                .OrderBy(r => r.Finding.IsAcknowledged)
+                .ThenByDescending(r => r.Points)
+                .ThenByDescending(r => r.Finding.Severity)
+                .ThenByDescending(r => r.Finding.Count)
+                .ThenBy(r => r.Finding.Title, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+    /// <summary>Changes since the last scan as one list: new, then changed, then resolved (M12).</summary>
+    public List<DiffRow> DiffRows => DiffRowsOf(LastDiff, Findings);
+
+    public static List<DiffRow> DiffRowsOf(ScanDiff? diff, IReadOnlyList<AdFinding> current)
+    {
+        if (diff is null) return [];
+        AdFinding? Open(AdFinding f) => current.FirstOrDefault(c => c.Category == f.Category);
+        return
+        [
+            .. diff.NewFindings.Select(f => new DiffRow("New", Tone.Warn, f.Title, "", Tone.Neutral, Open(f))),
+            .. diff.ChangedFindings.Select(c => new DiffRow("Changed", Tone.Info, c.Finding.Title,
+                   c.Delta > 0 ? $"+{c.Delta} objects" : $"−{-c.Delta} objects", c.Delta > 0 ? Tone.Warn : Tone.Ok, Open(c.Finding))),
+            .. diff.ResolvedFindings.Select(f => new DiffRow("Resolved", Tone.Ok, f.Title, "", Tone.Neutral, null)),
+        ];
+    }
+
+    /// <summary>The diff card shows one summary line; the rows open on demand (design review §3.3).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DiffActionText))]
+    private bool _showDiffDetails;
+
+    public string DiffActionText => ShowDiffDetails ? "Hide details" : "Details";
+
+    [RelayCommand]
+    public void ToggleDiff() => ShowDiffDetails = !ShowDiffDetails;
+
+    /// <summary>"New 2 · Changed 2 · Resolved 1".</summary>
+    public string DiffSummary => LastDiff is null ? ""
+        : $"New {LastDiff.NewFindings.Count} · Changed {LastDiff.ChangedFindings.Count} · Resolved {LastDiff.ResolvedFindings.Count}";
+
+    /// <summary>Score change of the diff; "not comparable" across a formula change (ADR 0002).</summary>
+    public string DiffScoreText => DiffScoreTextFor(LastDiff);
+
+    public static string DiffScoreTextFor(ScanDiff? diff) => diff is null ? ""
+        : !diff.ScoreComparable ? "Score: new formula — not comparable"
+        : diff.ScoreDelta > 0 ? $"Score ▲ +{diff.ScoreDelta}"
+        : diff.ScoreDelta < 0 ? $"Score ▼ −{-diff.ScoreDelta}"
+        : "Score unchanged";
+
     /// <summary>
     /// One-time release notice (S19): shown after the first scan with a new score formula — i.e. while
     /// the last two history entries use different formulas — and gone after the next scan.
@@ -162,6 +301,7 @@ public partial class DashboardViewModel : BaseViewModel
         OnPropertyChanged(nameof(HighCount));
         OnPropertyChanged(nameof(MediumCount));
         OnPropertyChanged(nameof(LowCount));
+        OnPropertyChanged(nameof(FixFirst));
         if (_totals is null || _cachedFormulaVersion != ScoreModel.FormulaVersion)
         {
             ScoreResult = null;   // old cache: keep its stored number, say so
@@ -224,6 +364,19 @@ public partial class DashboardViewModel : BaseViewModel
     [RelayCommand]
     public void OpenFinding(AdFinding finding) => NavigateToFinding?.Invoke(finding);
 
+    /// <summary>Severity tile click (R3): opens Findings filtered to this severity. The shell wires
+    /// <see cref="NavigateToSeverity"/>; until it does, the click opens the unfiltered list as before.</summary>
+    [RelayCommand]
+    public void OpenSeverity(string severity)
+    {
+        if (NavigateToSeverity is not null) NavigateToSeverity(severity);
+        else NavigateToCategory?.Invoke("");
+    }
+
+    /// <summary>"Show checks" in the failed-checks banner: shows or hides one line per failed check.</summary>
+    [RelayCommand]
+    public void ToggleFailedChecks() => ShowFailedCheckDetails = !ShowFailedCheckDetails;
+
     [RelayCommand]
     public async Task RunScanAsync()
     {
@@ -254,6 +407,7 @@ public partial class DashboardViewModel : BaseViewModel
             _cachedExpiringPasswords = result.ExpiringPasswords;
             _cachedDomainAdmins      = result.DomainAdmins;
             _liveScanCompleted       = true;
+            OnPropertyChanged(nameof(ExportHint));
 
             var newCache = new ScanCache
             {
@@ -283,6 +437,7 @@ public partial class DashboardViewModel : BaseViewModel
             OnPropertyChanged(nameof(ScoreTrendText));
             OnPropertyChanged(nameof(ScoreTrendIsPositive));
             OnPropertyChanged(nameof(ScoreTrendIsNegative));
+            OnPropertyChanged(nameof(ScoreDeltaText));
             OnPropertyChanged(nameof(ScoreModelNotice));
             if (previous.HasValue && ComplianceScore < previous.Value)
                 OnScoreDrop?.Invoke(previous.Value, ComplianceScore);
@@ -450,4 +605,33 @@ public partial class DashboardViewModel : BaseViewModel
 
     private bool HasScanData() => _liveScanCompleted && !IsBusy;
 
+}
+
+/// <summary>One "Fix first" row on the dashboard (R3): the finding and the points it would give back.</summary>
+public record FixFirstRow(AdFinding Finding, int Points)
+{
+    public string PointsText   => Points > 0 ? $"+{Points} pts" : "";
+    public bool   HasPoints    => Points > 0;
+    public string ObjectsText  => Finding.Count == 1 ? "1 object" : $"{Finding.Count} objects";
+    public string SeverityText => Finding.Severity.ToString();
+    public Tone   SeverityTone => Finding.Severity switch
+    {
+        FindingSeverity.Critical => Tone.Critical,
+        FindingSeverity.High     => Tone.High,
+        FindingSeverity.Medium   => Tone.Medium,
+        _                        => Tone.Low,
+    };
+    /// <summary>Full title (the row shows two lines at most) plus what fixing it is worth.</summary>
+    public string ToolTipText => Points > 0
+        ? $"{Finding.Title}\n\nFixing it gives back about {Points} point{(Points == 1 ? "" : "s")} of the health score."
+        : Finding.IsAcknowledged ? $"{Finding.Title}\n\nAll objects are covered by exceptions."
+        : Finding.Title;
+}
+
+/// <summary>One line of "Changes since last scan" (R3, M12): badge, title, optional delta chip; it opens
+/// the finding when the finding is still in the current scan.</summary>
+public record DiffRow(string Kind, Tone KindTone, string Title, string DeltaText, Tone DeltaTone, AdFinding? Finding)
+{
+    public bool CanOpen  => Finding is not null;
+    public bool HasDelta => DeltaText.Length > 0;
 }
