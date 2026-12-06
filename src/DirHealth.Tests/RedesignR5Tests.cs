@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using DirHealth.Desktop.Components;
 using DirHealth.Desktop.Core.AD.Checks;
 using DirHealth.Desktop.Core.AD.Models;
@@ -425,7 +426,8 @@ public partial class UiPreviewTests
                             foreach (var part in new[] { "PART_Primary", "PART_DropDown" })
                                 CheckVisible(shell, (FrameworkElement)e.Template.FindName(part, e), view, $"{viewName} export {part} {w}x{h}", problems);
                         // one export per view (M2): no table keeps its own "Export ▾"
-                        foreach (var t in Find<DataTable>(view, _ => true))
+                        // tables of the embedded detail views (UserDetail = R6) are not list tables
+                        foreach (var t in Find<DataTable>(view, t => t.IsVisible && !InsideDetail(t, view)))
                             if (t.ShowExport) problems.Add($"{viewName} {w}x{h}: a table still shows its own export button");
 
                         var kpis = Find<KpiTile>(view, _ => true).ToList();
@@ -473,5 +475,12 @@ public partial class UiPreviewTests
             }
         });
         Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    private static bool InsideDetail(DependencyObject element, DependencyObject view)
+    {
+        for (var e = VisualTreeHelper.GetParent(element); e is not null && e != view; e = VisualTreeHelper.GetParent(e))
+            if (e.GetType().Name.EndsWith("DetailView", StringComparison.Ordinal)) return true;
+        return false;
     }
 }
