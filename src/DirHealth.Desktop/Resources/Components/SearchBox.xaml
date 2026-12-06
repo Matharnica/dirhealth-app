@@ -1,0 +1,125 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:comp="clr-namespace:DirHealth.Desktop.Components">
+    <!-- SearchBox (R1b). Input look of DarkTextBox (input background, input border ≥ 3:1, accent
+         border on focus, own disabled colours). Icons are drawn as paths, not font glyphs:
+         "Segoe Fluent Icons" is missing on Windows Server 2016–2022 (R1a). -->
+
+    <!-- Clear button: ghost, 24 px, hover/pressed background, focus ring -->
+    <Style x:Key="SearchBoxClearButton" TargetType="Button">
+        <Setter Property="Width"            Value="24" />
+        <Setter Property="Height"           Value="24" />
+        <Setter Property="Cursor"           Value="Hand" />
+        <Setter Property="Focusable"        Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Foreground"       Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="{DynamicResource RadiusSmall}"
+                            BorderThickness="2" BorderBrush="Transparent">
+                        <Path x:Name="Glyph" Data="M0,0 L8,8 M8,0 L0,8" Stroke="{TemplateBinding Foreground}"
+                              StrokeThickness="1.6" Width="8" Height="8" Stretch="Fill"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background">
+                                <Setter.Value><DynamicResource ResourceKey="NavHoverBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Glyph" Property="Stroke">
+                                <Setter.Value><DynamicResource ResourceKey="TextPrimaryBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background">
+                                <Setter.Value><DynamicResource ResourceKey="SelectedBackgroundBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="AccentTextBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="comp:SearchBox">
+        <Setter Property="Background"      Value="{DynamicResource InputBackgroundBrush}" />
+        <Setter Property="Foreground"      Value="{DynamicResource TextPrimaryBrush}" />
+        <Setter Property="BorderBrush"     Value="{DynamicResource InputBorderBrush}" />
+        <Setter Property="CaretBrush"      Value="{DynamicResource AccentTextBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily"      Value="{DynamicResource FontFamilyUi}" />
+        <Setter Property="FontSize"        Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="MinHeight"       Value="{DynamicResource ControlHeight}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Validation.ErrorTemplate" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="comp:SearchBox">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource RadiusControl}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <!-- magnifier: circle + handle -->
+                            <Path x:Name="Icon" Grid.Column="0" Margin="10,0,6,0" Width="13" Height="13" Stretch="Uniform"
+                                  VerticalAlignment="Center" StrokeThickness="1.6"
+                                  Stroke="{DynamicResource TextSecondaryBrush}"
+                                  Data="M6,0 A6,6 0 1 1 5.99,0 Z M10.3,10.3 L15,15" />
+                            <ScrollViewer x:Name="PART_ContentHost" Grid.Column="1" VerticalAlignment="Center" Margin="0,5" />
+                            <TextBlock x:Name="Placeholder" Grid.Column="1" Margin="2,0,0,0" VerticalAlignment="Center"
+                                       Text="{TemplateBinding Placeholder}" FontSize="{TemplateBinding FontSize}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis" IsHitTestVisible="False" Visibility="Collapsed"
+                                       ToolTip="{TemplateBinding Placeholder}" />
+                            <Button x:Name="PART_Clear" Grid.Column="2" Margin="0,0,4,0" Style="{DynamicResource SearchBoxClearButton}"
+                                    ToolTip="Clear (Esc)" AutomationProperties.Name="Clear search" Visibility="Visible" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="PART_Clear" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="TextSecondaryBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="AccentBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Background">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledBackgroundBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="BorderBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter Property="Foreground">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Placeholder" Property="Foreground">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Icon" Property="Stroke">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

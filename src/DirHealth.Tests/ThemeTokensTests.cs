@@ -101,7 +101,9 @@ public class ThemeTokensTests
         var themeKeys = Keys(Path.Combine(ResourcesDir(), "Themes", "Dark.xaml"));
         Assert.Contains("BackgroundBrush", themeKeys);   // the parse found the keys
         var hits = new List<string>();
-        foreach (var file in new[] { "Styles.xaml", "Tokens.xaml", "Strings.xaml", "Icons.xaml" })
+        var files = new[] { "Styles.xaml", "Tokens.xaml", "Strings.xaml", "Icons.xaml" }.Concat(ComponentFiles()).ToList();
+        Assert.True(files.Count >= 10, string.Join(", ", files));   // denominator: the six R1b components are included
+        foreach (var file in files)
         {
             var lines = File.ReadAllLines(Path.Combine(ResourcesDir(), file));
             for (var i = 0; i < lines.Length; i++)
@@ -123,6 +125,45 @@ public class ThemeTokensTests
             .Where(e => colourTypes.Contains(e.Name.LocalName))
             .Select(e => (string?)e.Attribute(X + "Key")).ToList();
         Assert.True(found.Count == 0, string.Join(", ", found));
+    }
+
+    // ── R1b: shared composite components ─────────────────────────────────────
+
+    private static IEnumerable<string> ComponentFiles() =>
+        Directory.GetFiles(Path.Combine(ResourcesDir(), "Components"), "*.xaml")
+            .Select(f => Path.Combine("Components", Path.GetFileName(f))).OrderBy(f => f);
+
+    // Every component file is merged in App.xaml, after Styles.xaml (they use its styles); a new
+    // component file that is not merged would silently fall back to WPF's default look.
+    [Fact]
+    public void AppXaml_MergesEveryComponent_AfterStyles()
+    {
+        var order = ViewSmokeTests.AppXamlDictionaries().ToList();
+        var styles = order.FindIndex(s => s.EndsWith("/Styles.xaml", StringComparison.OrdinalIgnoreCase));
+        var components = ComponentFiles().Select(f => "Resources/" + f.Replace('\\', '/')).ToList();
+        Assert.Equal(6, components.Count);
+        foreach (var c in components)
+        {
+            var at = order.FindIndex(s => s.Equals(c, StringComparison.OrdinalIgnoreCase));
+            Assert.True(at > styles, $"{c} not merged after Styles.xaml: {string.Join(", ", order)}");
+        }
+    }
+
+    // Components carry no colour of their own: no hex values, no named colours — tokens only
+    // (severity via SeverityPalette brushes, status/state/banner via the theme).
+    [Fact]
+    public void Components_HoldNoHardCodedColours()
+    {
+        var hits = new List<string>();
+        foreach (var file in ComponentFiles().Concat(Directory.GetFiles(Path.Combine(ResourcesDir(), "Components"), "*.cs")
+                                                         .Select(f => Path.Combine("Components", Path.GetFileName(f)))))
+        {
+            var lines = File.ReadAllLines(Path.Combine(ResourcesDir(), file));
+            for (var i = 0; i < lines.Length; i++)
+                if (Regex.IsMatch(lines[i], @"#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{8}\b|Colors\.\w+|(Background|Foreground|Fill|Stroke|BorderBrush)=""(?!\{)(?!Transparent"")\w+"""))
+                    hits.Add($"{file}:{i + 1}: {lines[i].Trim()}");
+        }
+        Assert.True(hits.Count == 0, string.Join("\n", hits));
     }
 
     private static HashSet<string> Keys(string file) =>

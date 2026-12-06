@@ -446,7 +446,7 @@ public class UiPolishTests
     // ── helpers ───────────────────────────────────────────────────────────────
 
     /// <summary>WCAG 2.x contrast ratio of two sRGB colours (1 … 21).</summary>
-    private static double Contrast((byte R, byte G, byte B) a, (byte R, byte G, byte B) b)
+    internal static double Contrast((byte R, byte G, byte B) a, (byte R, byte G, byte B) b)
     {
         double la = Luminance(a), lb = Luminance(b);
         return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);

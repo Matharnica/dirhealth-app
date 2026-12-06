@@ -174,6 +174,19 @@ public partial class UiPreviewTests(ITestOutputHelper output)
                     var detail = Find<FrameworkElement>(shell, e => e.GetType().Name == "ComputerDetailView").Single();
                     var note   = (FrameworkElement)detail.FindName("WmiNote");
                     CheckVisible(shell, note, detail, $"WMI note {w}x{h}", problems);
+
+                    // R1b pilot (DC inventory): page title, every KPI tile and both parts of the export
+                    // split button lie completely inside the view
+                    Show(app, shell, new Scene("dc-inventory", m.DcInventory), w, h);
+                    var dcView = Find<FrameworkElement>(shell, e => e.GetType().Name == "DcInventoryView").Single();
+                    var header = Find<DirHealth.Desktop.Components.PageHeader>(dcView, _ => true).Single();
+                    CheckVisible(shell, (FrameworkElement)header.Template.FindName("PART_Title", header), dcView, $"DC page title {w}x{h}", problems);
+                    var kpis = Find<DirHealth.Desktop.Components.KpiTile>(dcView, _ => true).ToList();
+                    if (kpis.Count != 4) problems.Add($"DC KPI tiles {w}x{h}: {kpis.Count}, expected 4");
+                    foreach (var k in kpis) CheckVisible(shell, k, dcView, $"DC KPI '{k.Label}' {w}x{h}", problems);
+                    var export = Find<DirHealth.Desktop.Components.SplitButton>(dcView, _ => true).Single();
+                    foreach (var part in new[] { "PART_Primary", "PART_DropDown" })
+                        CheckVisible(shell, (FrameworkElement)export.Template.FindName(part, export), dcView, $"DC export {part} {w}x{h}", problems);
                 }
             }
             finally

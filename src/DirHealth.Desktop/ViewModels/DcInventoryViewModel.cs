@@ -12,9 +12,18 @@ public partial class DcInventoryViewModel : ListBrowserViewModel
 
     [ObservableProperty] private List<AdDomainController>? _domainControllers;
 
+    /// <summary>Local filter over the loaded rows (R1b SearchBox) — no AD query.</summary>
+    [ObservableProperty] private string _filterText = "";
+
     public int DcCount  => DomainControllers?.Count ?? 0;
     public int EolCount => DomainControllers?.Count(d => d.IsEol) ?? 0;
     public int GcCount  => DomainControllers?.Count(d => d.IsGlobalCatalog) ?? 0;
+
+    // R1b KPI row: derived from the rows already loaded
+    /// <summary>DCs that hold at least one FSMO role.</summary>
+    public int FsmoHolderCount => DomainControllers?.Count(d => d.FsmoRoles.Count > 0) ?? 0;
+    /// <summary>FSMO roles seen on the DCs of this domain (5 in a forest root, 3 in a child domain).</summary>
+    public int FsmoRoleCount   => DomainControllers?.SelectMany(d => d.FsmoRoles).Distinct(StringComparer.OrdinalIgnoreCase).Count() ?? 0;
 
     protected override bool IsEmpty => DomainControllers is { Count: 0 };
     public override string EmptyMessage => "No domain controllers found.";
@@ -26,9 +35,29 @@ public partial class DcInventoryViewModel : ListBrowserViewModel
     {
         _scanner = scanner;
         if (scanner is not null) Table.ContextProvider = scanner.GetExportContext;
+        Table.FilterDescription = () => $"text='{FilterText}'";
     }
 
-    partial void OnDomainControllersChanged(List<AdDomainController>? value) => Table.SetRows(value ?? []);
+    partial void OnDomainControllersChanged(List<AdDomainController>? value)
+    {
+        Table.SetRows(value ?? []);
+        OnPropertyChanged(nameof(DcCount));
+        OnPropertyChanged(nameof(EolCount));
+        OnPropertyChanged(nameof(GcCount));
+        OnPropertyChanged(nameof(FsmoHolderCount));
+        OnPropertyChanged(nameof(FsmoRoleCount));
+    }
+
+    partial void OnFilterTextChanged(string value) => Table.SetFilter(Matches(value));
+
+    /// <summary>Case-insensitive substring match over name, OS, version, FSMO roles and DN; null = no filter.</summary>
+    internal static Func<AdDomainController, bool>? Matches(string? text)
+    {
+        var t = text?.Trim() ?? "";
+        if (t.Length == 0) return null;
+        return d => Has(d.Name) || Has(d.OperatingSystem) || Has(d.OsVersion) || Has(d.FsmoRolesText) || Has(d.DistinguishedName);
+        bool Has(string? s) => s?.Contains(t, StringComparison.OrdinalIgnoreCase) == true;
+    }
 
     [RelayCommand]
     public async Task LoadAsync()
@@ -38,9 +67,6 @@ public partial class DcInventoryViewModel : ListBrowserViewModel
         try
         {
             DomainControllers = await _scanner.GetAllDomainControllersAsync();
-            OnPropertyChanged(nameof(DcCount));
-            OnPropertyChanged(nameof(EolCount));
-            OnPropertyChanged(nameof(GcCount));
             StatusMessage = EolCount > 0
                 ? $"{DcCount} DC(s) — {EolCount} on end-of-life OS"
                 : $"{DcCount} domain controller(s) found";

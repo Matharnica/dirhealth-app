@@ -1,0 +1,34 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:comp="clr-namespace:DirHealth.Desktop.Components">
+    <!-- KpiTile (R1b): card surface, label "overline", value "title" step, caption "caption".
+         Stripe colour, value/caption colours and the unavailable state are set by KpiTile.cs from
+         the tone tokens (SetResourceReference = DynamicResource). Label and value trim with a tooltip,
+         the caption wraps. -->
+    <Style TargetType="comp:KpiTile">
+        <Setter Property="MinHeight" Value="76" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="comp:KpiTile">
+                    <Border Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="{DynamicResource RadiusCard}" Padding="12,10,14,10">
+                        <DockPanel>
+                            <Border x:Name="PART_Stripe" DockPanel.Dock="Left" Width="4" CornerRadius="2"
+                                    Margin="0,0,10,0" Visibility="Collapsed" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="PART_Label" Style="{DynamicResource TextOverline}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="PART_Value" FontFamily="{DynamicResource FontFamilyUi}"
+                                           FontSize="{DynamicResource FontSizeTitle}" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                <TextBlock x:Name="PART_Caption" Style="{DynamicResource TextCaption}"
+                                           TextWrapping="Wrap" Visibility="Collapsed" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>
