@@ -157,13 +157,29 @@ public partial class UiPreviewTests(ITestOutputHelper output)
                     foreach (var b in nav)
                         CheckVisible(shell, b, shell, $"sidebar entry '{AutomationProperties.GetName(b)}{b.Content as string}' {w}x{h}", problems);
 
-                    // H2: a finding title wraps inside the list instead of running out of it
+                    // H2/R4: the first five short titles of the findings list lie completely inside the list
                     Show(app, shell, new Scene("findings", m.Findings, () => m.Findings.SelectedFinding = null), w, h);
-                    var list  = Find<ListBox>(shell, l => l.Items.Count > 0 && l.Items[0] is AdFinding).First();
-                    var first = ((AdFinding)list.Items[0]).Title;
-                    var title = Find<TextBlock>(list, t => t.Text == first).FirstOrDefault();
-                    if (title is null) problems.Add($"findings title {w}x{h}: not rendered");
-                    else CheckVisible(shell, title, list, $"findings title {w}x{h}", problems);
+                    var list = Find<ListBox>(shell, l => l.Items.Count > 0 && l.Items[0] is FindingListItem).First();
+                    if (list.Items.Count < 5) problems.Add($"findings list {w}x{h}: {list.Items.Count} rows, expected ≥ 5");
+                    for (var i = 0; i < Math.Min(5, list.Items.Count); i++)
+                    {
+                        var row   = list.ItemContainerGenerator.ContainerFromIndex(i) as FrameworkElement;
+                        var title = row is null ? null : Find<TextBlock>(row, t => t.Name == "ShortTitle").FirstOrDefault();
+                        if (title is null) problems.Add($"findings short title #{i + 1} {w}x{h}: not rendered");
+                        else CheckVisible(shell, title, list, $"findings short title #{i + 1} '{title.Text}' {w}x{h}", problems);
+                    }
+
+                    // R4: with a finding selected, the card header and the first affected object are visible without scrolling
+                    var card = m.Findings.Findings.First(f => f.Category == "KerberoastableAccounts");
+                    Show(app, shell, new Scene("findings-card", m.Findings, () => m.Findings.SelectedFinding = card), w, h);
+                    var findingsView = Find<FrameworkElement>(shell, e => e.GetType().Name == "FindingsView").Single();
+                    CheckVisible(shell, (FrameworkElement)findingsView.FindName("CardHeader"), findingsView, $"finding card header {w}x{h}", problems);
+                    var objectsTable = (FrameworkElement)findingsView.FindName("ObjectsTable");
+                    // first cell (name) of the first row — the row itself is wider than the table (horizontal scroll)
+                    var firstRow     = Find<DataGridRow>(objectsTable, r => r.GetIndex() == 0).FirstOrDefault();
+                    var firstObject  = firstRow is null ? null : Find<DataGridCell>(firstRow, c => c.Column?.DisplayIndex == 0).FirstOrDefault();
+                    if (firstObject is null) problems.Add($"finding card first object {w}x{h}: not rendered");
+                    else CheckVisible(shell, firstObject, findingsView, $"finding card first object {w}x{h}", problems);
 
                     // K1: the WMI note must be readable in full — cut off it read "… with … fallback."
                     Show(app, shell, new Scene("computer-detail", m.ComputerBrowser, () =>
