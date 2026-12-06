@@ -91,6 +91,21 @@ public class RedesignWave2IntegrationTests
         Assert.Contains("BasedOn=\"{StaticResource DarkPasswordBox}\"", login);
     }
 
+    // 900×600 preview: a narrow KPI tile broke "findings" inside the word — captions wrap between words
+    [Fact]
+    public void KpiTile_Caption_WrapsBetweenWordsOnly()
+    {
+        ViewSmokeTests.OnSta(() =>
+        {
+            ViewSmokeTests.EnsureResources();
+            var tile = new KpiTile { Label = "Critical", Value = "1", Caption = "open findings" };
+            RedesignR7Tests.Laid(tile, 70, 120);
+            var caption = (TextBlock)tile.Template.FindName("PART_Caption", tile);
+            Assert.Equal(TextWrapping.WrapWithOverflow, caption.TextWrapping);
+            Assert.Equal(TextTrimming.CharacterEllipsis, caption.TextTrimming);
+        });
+    }
+
     // ── login message ───────────────────────────────────────────────────────
 
     [Theory]
