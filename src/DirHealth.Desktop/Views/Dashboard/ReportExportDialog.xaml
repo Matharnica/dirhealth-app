@@ -1,25 +1,41 @@
 <Window x:Class="DirHealth.Desktop.Views.Dashboard.ReportExportDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Export report" Width="400" SizeToContent="Height"
+        Title="Export report" Width="420" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
-        Background="{DynamicResource BackgroundBrush}" ShowInTaskbar="False">
-    <!-- S18-1 Summary / Full, S18-4 redaction -->
-    <StackPanel Margin="20">
-        <TextBlock Text="Export PDF report" FontSize="16" FontWeight="SemiBold"
-                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,12" />
+        Background="{DynamicResource SurfaceBrush}" ShowInTaskbar="False">
+    <!-- S18-1 Summary / Full, S18-4 redaction. R3: new look with type tokens and sections; plain
+         radio buttons (single choice with a description each), not a segmented control. -->
+    <StackPanel Margin="{StaticResource PagePadding}">
+        <TextBlock Text="Export PDF report" Style="{StaticResource TextHeading}" Margin="0,0,0,4" />
+        <TextBlock Text="The report covers the last live scan, with score, findings and exceptions."
+                   Style="{StaticResource TextCaption}" TextWrapping="Wrap" Margin="0,0,0,16" />
+
+        <TextBlock Text="REPORT TYPE" Style="{StaticResource TextOverline}" Margin="0,0,0,6" />
         <!-- Q18: wrapped labels — plain string content was cut off at the right edge -->
-        <RadioButton x:Name="SummaryRadio" GroupName="Kind" Margin="0,2" Foreground="{DynamicResource TextPrimaryBrush}">
-            <TextBlock TextWrapping="Wrap" Text="Summary — 1–2 pages for management: score, fix first, categories, changes" />
+        <RadioButton x:Name="SummaryRadio" GroupName="Kind" Margin="0,2,0,6"
+                     AutomationProperties.Name="Summary report">
+            <StackPanel>
+                <TextBlock Text="Summary" Style="{StaticResource TextBodyStrong}" />
+                <TextBlock TextWrapping="Wrap" Style="{StaticResource TextCaption}"
+                           Text="1–2 pages for management: score, fix first, categories, changes" />
+            </StackPanel>
         </RadioButton>
-        <RadioButton x:Name="FullRadio" GroupName="Kind" IsChecked="True" Margin="0,2" Foreground="{DynamicResource TextPrimaryBrush}">
-            <TextBlock TextWrapping="Wrap" Text="Full — summary plus every finding with fix, undo, objects, exceptions" />
+        <RadioButton x:Name="FullRadio" GroupName="Kind" IsChecked="True" Margin="0,2"
+                     AutomationProperties.Name="Full report">
+            <StackPanel>
+                <TextBlock Text="Full" Style="{StaticResource TextBodyStrong}" />
+                <TextBlock TextWrapping="Wrap" Style="{StaticResource TextCaption}"
+                           Text="The summary plus every finding with fix, undo, objects and exceptions" />
+            </StackPanel>
         </RadioButton>
-        <CheckBox x:Name="RedactBox" Margin="0,14,0,0" Foreground="{DynamicResource TextPrimaryBrush}"
-                  Content="Redact user names (user-001, user-002 …)" />
-        <TextBlock TextWrapping="Wrap" FontSize="11" Margin="22,2,0,0" Foreground="{DynamicResource TextSecondaryBrush}"
+
+        <TextBlock Text="PRIVACY" Style="{StaticResource TextOverline}" Margin="0,16,0,6" />
+        <CheckBox x:Name="RedactBox" Content="Redact user names (user-001, user-002 …)" />
+        <TextBlock TextWrapping="Wrap" Style="{StaticResource TextCaption}" Margin="24,2,0,0"
                    Text="Names, sAMAccountNames, e-mail addresses and DNs of users are replaced by stable aliases. Counts and scores stay." />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
             <Button Content="Cancel" Style="{StaticResource SecondaryButton}" Padding="14,5" Margin="0,0,8,0" IsCancel="True" />
             <Button Content="Export…" Style="{StaticResource PrimaryButton}" Padding="14,5" IsDefault="True" Click="Export_Click" />
         </StackPanel>
