@@ -8,6 +8,20 @@ All notable changes to DirHealth are documented here.
 
 > Sprints 13–23 ship together as **3.0.0** once the live test against a real domain is done (major version: the score changes without any change in your AD, and old acknowledgements no longer hide findings).
 
+### Changed — Lists, details, login and settings redesigned (UI redesign R5–R7)
+- **All list views share one layout:** a page header with the data state, Refresh and a single Export button, a row of key figures, a search box and status chips in the tables. Every export stays (CSV/Excel filtered or all, all user attributes, password PDF, data quality CSV, group members), each with its `.meta.txt`.
+- **Password expiry** shows expired passwords apart from expiring ones; **Domain Admins** shows a neutral hint instead of a red alarm; **organizational units** are shown as a tree; **data quality** is sorted by the biggest gap.
+- **Users and Computers:** list and detail share the window, and a splitter between them moves the border. The list keeps at least 340 px and the detail at least 440 px — at 1100×700 neither is cut off.
+- **User detail** shows risk flags first and groups the attributes; "Export dossier…" sits in the header.
+- **Computer detail:** status chips, ISO dates and coloured event log levels.
+- **AD Search** uses two columns, so the detail no longer runs off the right edge; the tip changes with the search type.
+- **Login window** shows the DirHealth logo and a read-only note; the inputs are aligned, errors highlight the fields, and Cancel is less prominent than Sign in. When the username already contains the domain (`CONTOSO\j.wagner`), the error names the account once instead of "contoso.local\CONTOSO\j.wagner".
+- **Settings** is now a single page with Connection, Scheduled scan, Updates and About; auto-scan uses a switch, and update check results show as a banner.
+- **All input fields have the same size:** text starts 12 px inside the border and fields are 32 px high (some were 44 px with the text pushed far in).
+
+### Fixed — GPO export
+- **"Visible columns only" keeps the GPO GUID.** Columns that exist only in the export (GPO GUID, distinguished name in the timeline) are always written — the column chooser cannot hide them, so the export no longer drops them either.
+
 ### Changed — Shell, dashboard and findings redesigned (UI redesign R2–R4)
 - **Title bar:** shows the domain and the time the data was read, a global search box (Ctrl+K, Enter opens AD Search with the term) and **the one "Run scan" button** (also F5). The dashboard no longer has a second "Run scan"; its header shows how old the data is. The status bar no longer repeats the scan time.
 - **Sidebar grouped** into Overview, Investigate, Identities and Infrastructure with a consistent icon set; all 16 pages stay, and the active page always stays visible.
