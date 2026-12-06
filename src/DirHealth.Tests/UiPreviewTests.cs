@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -90,6 +91,16 @@ public class UiPreviewTests(ITestOutputHelper output)
                 var m     = app.Main;
                 foreach (var (w, h) in Sizes)
                 {
+                    // K2: all four severity tiles visible on the dashboard, not hidden in a scroll area
+                    Show(app, shell, new Scene("dashboard", m.Dashboard), w, h);
+                    var dash = Find<FrameworkElement>(shell, e => e.GetType().Name == "DashboardView").Single();
+                    foreach (var sev in new[] { "Critical", "High", "Medium", "Low" })
+                    {
+                        var tile = Find<Button>(dash, b => AutomationProperties.GetName(b) == $"{sev} findings").SingleOrDefault();
+                        if (tile is null) problems.Add($"{sev} tile {w}x{h}: missing");
+                        else CheckVisible(shell, tile, dash, $"{sev} tile {w}x{h}", problems);
+                    }
+
                     // K1: the WMI note must be readable in full — cut off it read "… with … fallback."
                     Show(app, shell, new Scene("computer-detail", m.ComputerBrowser, () =>
                     {

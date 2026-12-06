@@ -10,6 +10,7 @@ All notable changes to DirHealth are documented here.
 
 ### Fixed — UI review 2026-12-06 (top 5)
 - **Computer detail: the WMI note is no longer cut off.** It wraps next to the "Load live details (WMI)" button and reads in full: "… with your own Windows account over Kerberos — no NTLM fallback." Before, the cut-off line read as "… with … fallback."
+- **Dashboard: all four severity tiles are always visible** — Critical, High, Medium and the new **Low** tile sit in one row under "Findings" instead of a scrolling side panel, where Medium was hidden and the block vanished entirely at 1100×700. Label left, count right (no more "Critical1").
 
 ### Security — WMI live details only on click, Kerberos only (review 2026-11-16, H1)
 - **Selecting a computer no longer connects to it.** The detail view shows AD data only; ping, disks, local admins, sessions and event log load when you click **Load live details (WMI)**. Selecting another computer discards the previous live data.

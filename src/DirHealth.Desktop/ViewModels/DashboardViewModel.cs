@@ -35,7 +35,7 @@ public partial class DashboardViewModel : BaseViewModel
     [NotifyPropertyChangedFor(nameof(IsFirstRun))]
     private string _lastScanTime = "Never";
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SortedFindings), nameof(CriticalCount), nameof(HighCount), nameof(MediumCount))]
+    [NotifyPropertyChangedFor(nameof(SortedFindings), nameof(CriticalCount), nameof(HighCount), nameof(MediumCount), nameof(LowCount))]
     private List<AdFinding> _findings = [];
     [ObservableProperty] private ScanDiff? _lastDiff;
     [ObservableProperty] private bool _hasDiff;
@@ -130,6 +130,7 @@ public partial class DashboardViewModel : BaseViewModel
     public int CriticalCount => CountOpen(Findings, FindingSeverity.Critical);
     public int HighCount     => CountOpen(Findings, FindingSeverity.High);
     public int MediumCount   => CountOpen(Findings, FindingSeverity.Medium);
+    public int LowCount      => CountOpen(Findings, FindingSeverity.Low);
 
     public static int CountOpen(IEnumerable<AdFinding> findings, FindingSeverity severity) =>
         findings.Count(f => f.Severity == severity && !f.IsAcknowledged);
@@ -160,6 +161,7 @@ public partial class DashboardViewModel : BaseViewModel
         OnPropertyChanged(nameof(CriticalCount));
         OnPropertyChanged(nameof(HighCount));
         OnPropertyChanged(nameof(MediumCount));
+        OnPropertyChanged(nameof(LowCount));
         if (_totals is null || _cachedFormulaVersion != ScoreModel.FormulaVersion)
         {
             ScoreResult = null;   // old cache: keep its stored number, say so

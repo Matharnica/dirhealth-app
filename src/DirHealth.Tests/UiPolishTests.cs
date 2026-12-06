@@ -52,6 +52,7 @@ public class UiPolishTests
         Assert.Equal(1, DashboardViewModel.CountOpen(findings, FindingSeverity.Critical));
         Assert.Equal(1, DashboardViewModel.CountOpen(findings, FindingSeverity.High));
         Assert.Equal(0, DashboardViewModel.CountOpen(findings, FindingSeverity.Medium));
+        Assert.Equal(1, DashboardViewModel.CountOpen(findings, FindingSeverity.Low));
     }
 
     // ── G2: the "points if fixed" list is capped ─────────────────────────────
