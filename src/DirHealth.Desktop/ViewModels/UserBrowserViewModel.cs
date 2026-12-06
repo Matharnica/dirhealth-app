@@ -59,6 +59,9 @@ public partial class UserBrowserViewModel : ListBrowserViewModel
         Table.FilterDescription = () => $"text='{FilterText}', status={UserFilter}, chips={Chips}";
         if (scanner is not null) Table.ContextProvider = scanner.GetExportContext;
         Table.SelectionChanged += row => { if (row is AdUser u) _ = SelectUserAsync(u); };
+        // Polish P1: "Back" closes the detail but keeps the row selected — Enter / double-click on it
+        // (TableViewModel.Activated, always the selected row) opens the loaded detail again
+        Table.Activated += row => { if (row is AdUser && _detail is not null) ShowDetail = true; };
         // R5 KPI row: derived from the loaded rows, recounted whenever the row set changes
         Table.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Table.TotalCount)) NotifyKpis(); };
     }

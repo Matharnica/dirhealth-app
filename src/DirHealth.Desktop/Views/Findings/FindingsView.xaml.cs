@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Controls;
 using System.Windows.Data;
+using DirHealth.Desktop.Components;
 using DirHealth.Desktop.ViewModels;
 
 namespace DirHealth.Desktop.Views.Findings;
@@ -10,6 +11,10 @@ namespace DirHealth.Desktop.Views.Findings;
 public partial class FindingsView : UserControl
 {
     private FindingsViewModel? _vm;
+    private FindingListItem? _lastSelected;   // row to return to after "Back" / Esc
+    // XAML values of the two columns, restored when the page gets wide again
+    private readonly GridLength _cardWidth;
+    private readonly double _cardMinWidth, _listMaxWidth;
 
     public FindingsView()
     {
@@ -29,6 +34,29 @@ public partial class FindingsView : UserControl
         // so the style is set on the menus themselves; menus with their own style keep it.
         Loaded             += (_, _) => DarkenContextMenus();
         ContextMenuOpening += (_, _) => DarkenContextMenus();
+
+        // Polish P1: narrow page → list over the whole width, card over the list (handler on this view only)
+        _cardWidth    = CardColumn.Width;
+        _cardMinWidth = CardColumn.MinWidth;
+        _listMaxWidth = ListColumn.MaxWidth;
+        SizeChanged += (_, _) => ApplyWidthMode();
+        ResponsiveLayout.FocusWhenShown(BackButton);
+    }
+
+    private void ApplyWidthMode()
+    {
+        if (ResponsiveLayout.UpdateNarrow(this))
+        {
+            CardColumn.Width    = new GridLength(0);
+            CardColumn.MinWidth = 0;
+            ListColumn.MaxWidth = double.PositiveInfinity;
+        }
+        else
+        {
+            CardColumn.Width    = _cardWidth;
+            CardColumn.MinWidth = _cardMinWidth;
+            ListColumn.MaxWidth = _listMaxWidth;
+        }
     }
 
     private void DarkenContextMenus()
@@ -48,6 +76,11 @@ public partial class FindingsView : UserControl
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(FindingsViewModel.GroupBySeverity)) ApplyGrouping();
+        if (e.PropertyName != nameof(FindingsViewModel.SelectedFinding) || _vm is null) return;
+        if (_vm.SelectedFindingItem is { } item) { _lastSelected = item; return; }
+        // Closed from inside the card ("Back", Esc in the card): the focus goes back to its row.
+        // Not when the selection vanished while typing a filter — the focus stays in the search box.
+        if (CardPanel.IsKeyboardFocusWithin) ResponsiveLayout.FocusItem(FindingsList, _lastSelected);
     }
 
     private void ApplyGrouping()
