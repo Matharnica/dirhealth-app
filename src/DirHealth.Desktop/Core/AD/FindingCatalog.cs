@@ -24,6 +24,9 @@ public record FindingRule(
     /// <summary>Count: objects at which the rule is fully present. Share: fraction of the population.</summary>
     public double       Saturation { get; init; } = 1;
     public ScorePopulation Population { get; init; } = ScorePopulation.None;
+    /// <summary>Short name of the rule for lists (R4, ≤ 60 characters), e.g. "Kerberoastable user accounts".
+    /// Display text only — set from <see cref="FindingCatalog"/>'s short-title table, no influence on the score.</summary>
+    public string ShortTitle { get; init; } = "";
     /// <summary>Exception key type (ADR 0001): object rules by SID, policy rules by name.</summary>
     public bool KeyedBySid => Measure != ScoreMeasure.Presence && !FindingCatalog.NameKeyed.Contains(Category);
 }
@@ -187,11 +190,79 @@ public static class FindingCatalog
     public static readonly IReadOnlySet<string> NameKeyed = new HashSet<string>
         { "TrustWithoutSidFiltering", "TrustTgtDelegation", "TrustInactive" };
 
+    /// <summary>
+    /// Short titles for the findings list (R4, design review H2): what the rule is about in a few words,
+    /// ≤ 60 characters (test). Display text only — not part of the scoring table, no FormulaVersion bump.
+    /// </summary>
+    private static readonly Dictionary<string, string> ShortTitles = new()
+    {
+        ["InactiveUsers"]                    = "Inactive user accounts",
+        ["PasswordNeverExpires"]             = "Passwords that never expire",
+        ["ExpiredPasswords"]                 = "Old user passwords",
+        ["PasswordNotRequired"]              = "Accounts that may have an empty password",
+        ["SidHistory"]                       = "Users with SID history",
+        ["EmptyGroups"]                      = "Empty groups",
+        ["SingleMemberGroups"]               = "Groups with a single member",
+        ["InactiveComputers"]                = "Inactive computer accounts",
+        ["ComputersWithoutOS"]               = "Computers without OS information",
+        ["EolOperatingSystems"]              = "End-of-life operating systems",
+        ["KerberoastableAccounts"]           = "Kerberoastable user accounts",
+        ["AsRepRoasting"]                    = "AS-REP roastable user accounts",
+        ["UnconstrainedDelegationComputers"] = "Computers with unconstrained delegation",
+        ["UnconstrainedDelegationUsers"]     = "Users with unconstrained delegation",
+        ["AdminSdHolderAccounts"]            = "Accounts marked adminCount=1",
+        ["StaleDomainAdmins"]                = "Stale Domain Admin accounts",
+        ["WeakPasswordLength"]               = "Short minimum password length",
+        ["WeakPasswordHistory"]              = "Short password history",
+        ["NoAccountLockout"]                 = "No account lockout",
+        ["FineGrainedPasswordPolicy"]        = "Weak fine-grained password policy",
+        ["HiddenPrimaryGroup"]               = "Unusual primary group",
+        ["AdminNotProtected"]                = "Admins without delegation protection",
+        ["AdminKerberoastable"]              = "Kerberoastable admin accounts",
+        ["AdminNoPreauth"]                   = "Admins without Kerberos pre-authentication",
+        ["AdminOldPassword"]                 = "Old admin passwords",
+        ["AdminWithMailbox"]                 = "Admin accounts with a mailbox",
+        ["OperatorGroupsNotEmpty"]           = "Members in operator groups",
+        ["KrbtgtPasswordOld"]                = "Old krbtgt password",
+        ["GuestEnabled"]                     = "Guest account enabled",
+        ["MachineAccountQuota"]              = "Users can join computers to the domain",
+        ["PreWindows2000Access"]             = "Open Pre-Windows 2000 Compatible Access",
+        ["RecycleBinDisabled"]               = "AD Recycle Bin disabled",
+        ["FunctionalLevelOld"]               = "Old domain functional level",
+        ["SingleDomainController"]           = "Only one domain controller",
+        ["DesOnly"]                          = "Accounts restricted to DES encryption",
+        ["ServiceAccountsWithoutAes"]        = "Service accounts without AES",
+        ["ReversibleEncryption"]             = "Passwords stored with reversible encryption",
+        ["UserPasswordAttribute"]            = "Accounts with a userPassword attribute",
+        ["DelegationToDomainControllers"]    = "Delegation to domain controllers",
+        ["DelegationToMissingAccounts"]      = "Delegation to services that do not exist",
+        ["TrustWithoutSidFiltering"]         = "Trusts without SID filtering",
+        ["TrustTgtDelegation"]               = "Trusts that allow TGT delegation",
+        ["TrustInactive"]                    = "Inactive trusts",
+        ["LapsNotDeployed"]                  = "LAPS not deployed",
+        ["ComputersWithoutLaps"]             = "Computers not managed by LAPS",
+        ["MachinePasswordNotRotated"]        = "Machine passwords not rotated",
+        ["DuplicateObjects"]                 = "Replication conflicts and duplicates",
+        ["AnonymousLdapAllowed"]             = "Anonymous LDAP allowed",
+        ["AdminSdExMask"]                    = "Operator groups excluded from AdminSDHolder",
+        ["SmartcardOldPassword"]             = "Old smart-card account passwords",
+        ["PrivilegedSidHistory"]             = "Privileged SIDs in SID history",
+        ["AdminShadowCredentials"]           = "Shadow credentials on admin accounts",
+        ["AdminAltSecurityIdentities"]       = "Explicit certificate mappings on admins",
+        ["AdminProtocolTransition"]          = "Admins trusted for protocol transition",
+        ["BackupOutdated"]                   = "No recent AD backup",
+        ["SysvolNtfrs"]                      = "SYSVOL still replicated by NTFRS",
+    };
+
     private static readonly IReadOnlyDictionary<string, FindingRule> Rules = Build()
         .Select(r => Scoring.TryGetValue(r.Category, out var s)
             ? r with { Measure = s.M, Saturation = s.Sat, Population = s.Pop }
             : r)
+        .Select(r => ShortTitles.TryGetValue(r.Category, out var t) ? r with { ShortTitle = t } : r)
         .ToDictionary(r => r.Category);
+
+    /// <summary>Categories that have a short title — for the test that no entry is orphaned.</summary>
+    internal static IReadOnlyCollection<string> ShortTitleCategories => ShortTitles.Keys;
 
     public static IReadOnlyCollection<FindingRule> All => (IReadOnlyCollection<FindingRule>)Rules.Values;
 

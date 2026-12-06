@@ -1,299 +1,369 @@
 <UserControl x:Class="DirHealth.Desktop.Views.Findings.FindingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="clr-namespace:DirHealth.Desktop.Components"
+             xmlns:vm="clr-namespace:DirHealth.Desktop.ViewModels"
              xmlns:shared="clr-namespace:DirHealth.Desktop.Views.Shared">
+    <!-- R4 findings workspace (design review 2026-12-06 H2, H3, M2): page header with ONE export split
+         button → list (short titles, severity chips, sort/group, search) beside the finding card. The card
+         order is header → why → affected objects (+ exception) → how to fix → risk and undo → references;
+         a text that repeats an earlier one is shown once (FindingCardText). -->
     <UserControl.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding ClearSelectionCommand}" />
     </UserControl.InputBindings>
 
-    <Grid>
-        <!-- H2: list grows with the window (2 : 3) instead of a fixed 320 px -->
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*" MinWidth="320" MaxWidth="520" />
-            <ColumnDefinition Width="3*" />
-        </Grid.ColumnDefinitions>
+    <UserControl.Resources>
+        <!-- Grouping by severity is switched on in code-behind (GroupBySeverity) -->
+        <CollectionViewSource x:Key="FindingsSource" Source="{Binding FindingItems}" />
+        <!-- Every context menu in this view is dark, incl. the copy menu of the objects table -->
+        <Style TargetType="ContextMenu" BasedOn="{StaticResource DarkContextMenu}" />
 
-        <!-- Left: findings list + filters -->
-        <Border Grid.Column="0"
-                Background="{DynamicResource SurfaceBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,1,0"
-                Padding="16,20,16,16">
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <Style x:Key="SectionLabel" TargetType="TextBlock" BasedOn="{StaticResource TextOverline}">
+            <Setter Property="Margin" Value="0,16,0,4" />
+        </Style>
+        <Style x:Key="SectionText" TargetType="TextBlock" BasedOn="{StaticResource TextBody}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="CodeBox" TargetType="TextBox">
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="FontFamily" Value="{StaticResource FontFamilyMono}" />
+            <Setter Property="FontSize" Value="{StaticResource FontSizeMono}" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            <Setter Property="Background" Value="{DynamicResource BackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+        <Style x:Key="CardSummary" TargetType="TextBlock" BasedOn="{StaticResource TextBody}">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+        <!-- input.error: message under the field whose value was rejected -->
+        <Style x:Key="FieldError" TargetType="TextBlock" BasedOn="{StaticResource TextCaption}">
+            <Setter Property="Foreground" Value="{DynamicResource InputErrorBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+    </UserControl.Resources>
 
-            <Grid Grid.Row="0" Margin="0,0,0,12">
-                <TextBlock Text="Findings" FontSize="22" FontWeight="Bold"
-                           Foreground="{DynamicResource TextPrimaryBrush}"
-                           VerticalAlignment="Center" />
-                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="CSV" Style="{StaticResource SecondaryButton}"
-                            Command="{Binding ExportCsvCommand}"
-                            Padding="10,4" FontSize="11" Margin="0,0,6,0" />
-                    <Button Content="PDF" Style="{StaticResource SecondaryButton}"
-                            Command="{Binding ExportPdfCommand}"
-                            Padding="10,4" FontSize="11" />
-                </StackPanel>
-            </Grid>
+    <Grid Margin="24,20,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-            <TextBox Grid.Row="1" Style="{StaticResource DarkTextBox}"
-                     Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
-                     Tag="Filter findings…" Margin="0,0,0,8" />
+        <!-- M2: one export for the page. Primary = findings CSV; the menu has the findings PDF and the
+             affected objects of the selected finding (former "Export ▾" of the objects table, incl. .meta.txt). -->
+        <comp:PageHeader x:Name="Header" Grid.Row="0" Title="Findings"
+                         Subtitle="{Binding ListSummary, Mode=OneWay}"
+                         Meta="{Binding StatusMessage, Mode=OneWay}">
+            <comp:PageHeader.Actions>
+                <comp:SplitButton x:Name="ExportButton" Content="Export CSV"
+                                  DropDownLabel="More export formats"
+                                  Command="{Binding ExportCsvCommand}"
+                                  ToolTip="Findings shown in the list as CSV">
+                    <comp:SplitButton.ContextMenu>
+                        <ContextMenu Style="{DynamicResource DarkContextMenu}">
+                            <MenuItem Header="Findings — CSV"          Command="{Binding ExportCsvCommand}" />
+                            <MenuItem Header="Findings — PDF report…"  Command="{Binding ExportPdfCommand}" />
+                            <Separator />
+                            <MenuItem Header="{Binding ObjectsTable.ExportFilteredLabel, Mode=OneWay}" HeaderStringFormat="Affected objects — {0}"
+                                      Command="{Binding ObjectsTable.ExportFilteredCommand}" />
+                            <MenuItem Header="{Binding ObjectsTable.ExportAllLabel, Mode=OneWay}" HeaderStringFormat="Affected objects — {0}"
+                                      Command="{Binding ObjectsTable.ExportAllCommand}" />
+                            <MenuItem Header="{Binding ObjectsTable.ExportXlsxFilteredLabel, Mode=OneWay}" HeaderStringFormat="Affected objects — {0}"
+                                      Command="{Binding ObjectsTable.ExportXlsxFilteredCommand}" />
+                            <MenuItem Header="{Binding ObjectsTable.ExportXlsxAllLabel, Mode=OneWay}" HeaderStringFormat="Affected objects — {0}"
+                                      Command="{Binding ObjectsTable.ExportXlsxAllCommand}" />
+                            <Separator />
+                            <MenuItem Header="Objects: visible columns only" IsCheckable="True" StaysOpenOnClick="True"
+                                      IsChecked="{Binding ObjectsTable.ExportVisibleOnly}" />
+                        </ContextMenu>
+                    </comp:SplitButton.ContextMenu>
+                </comp:SplitButton>
+            </comp:PageHeader.Actions>
+        </comp:PageHeader>
 
-            <Grid Grid.Row="2" Margin="0,0,0,8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="SEVERITY" FontSize="10" FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           VerticalAlignment="Center" />
-                <ComboBox Grid.Column="1" Width="110"
-                          ItemsSource="{Binding SeverityOptions}"
-                          SelectedItem="{Binding SeverityFilter}" />
-            </Grid>
+        <Grid Grid.Row="1">
+            <!-- H2: list grows with the window (2 : 3); the splitter lets the admin widen it further -->
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" MinWidth="340" MaxWidth="600" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="3*" MinWidth="420" />
+            </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Row="3">
-                <CheckBox Content="Show fully excepted findings"
-                          IsChecked="{Binding ShowAcknowledged}"
-                          Foreground="{DynamicResource TextSecondaryBrush}"
-                          Margin="0,0,0,4" />
-                <TextBlock Text="{Binding StatusMessage}" FontSize="11"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           TextWrapping="Wrap" Margin="0,0,0,8"
-                           Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibility}}" />
-            </StackPanel>
+            <!-- Left: search, filters, list -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
 
-            <!-- No horizontal scrolling: with it the titles got unlimited width and never wrapped (H2) -->
-            <ListBox Grid.Row="4"
-                     ItemsSource="{Binding FilteredFindings}"
-                     SelectedItem="{Binding SelectedFinding}"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     Background="Transparent" BorderThickness="0">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Grid ToolTip="{Binding Description}">
-                            <!-- Severity stripe: palette accent, same as the PDF (A9) -->
-                            <Border Width="3" HorizontalAlignment="Left" VerticalAlignment="Stretch"
-                                    Style="{StaticResource SeverityStripe}" />
-                            <!-- Content -->
-                            <Border Padding="11,10,8,10" BorderBrush="{DynamicResource BorderBrush}"
-                                    BorderThickness="0,0,0,1">
-                                <StackPanel>
-                                    <!-- at most two lines; the full title as tooltip -->
-                                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextPrimaryBrush}"
-                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                                               LineStackingStrategy="BlockLineHeight" LineHeight="16" MaxHeight="32"
-                                               ToolTip="{Binding Title}" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                        <!-- Severity badge: shared style, colours from SeverityPalette (Q2) -->
-                                        <Border Style="{StaticResource SeverityBadge}" Padding="6,1">
-                                            <TextBlock Text="{Binding Severity, Mode=OneWay}" FontSize="10"
-                                                       Style="{StaticResource SeverityBadgeText}" />
-                                        </Border>
-                                        <TextBlock FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}">
-                                            <Run Text="{Binding Count, Mode=OneWay}" />
-                                            <Run Text=" affected" />
+                <comp:SearchBox Grid.Row="0" Margin="0,0,0,8"
+                                Placeholder="Filter by title or rule ID"
+                                Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+
+                <Grid Grid.Row="1" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Severity" Style="{StaticResource TextCaption}"
+                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding SeverityOptions}" SelectedItem="{Binding SeverityFilter}"
+                              AutomationProperties.Name="Severity filter" />
+                    <TextBlock Grid.Column="3" Text="Sort" Style="{StaticResource TextCaption}"
+                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox Grid.Column="4" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SortBy}"
+                              AutomationProperties.Name="Sort findings by" />
+                </Grid>
+
+                <WrapPanel Grid.Row="2" Margin="0,0,0,8">
+                    <CheckBox Content="Group by severity" IsChecked="{Binding GroupBySeverity}" Margin="0,0,16,4" />
+                    <CheckBox Content="Show fully excepted" IsChecked="{Binding ShowAcknowledged}" Margin="0,0,0,4" />
+                </WrapPanel>
+
+                <Border Grid.Row="3" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="0,4">
+                    <!-- No horizontal scrolling: titles wrap instead of running out of the list (H2) -->
+                    <ListBox x:Name="FindingsList"
+                             ItemsSource="{Binding Source={StaticResource FindingsSource}}"
+                             SelectedItem="{Binding SelectedFindingItem}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                             Background="Transparent" BorderThickness="0"
+                             AutomationProperties.Name="Findings">
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Margin="12,10,12,4" Style="{StaticResource TextOverline}">
+                                            <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ItemCount, Mode=OneWay}" />
                                         </TextBlock>
-                                    </StackPanel>
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:FindingListItem}">
+                                <Grid x:Name="Row" ToolTip="{Binding Title, Mode=OneWay}">
+                                    <!-- Severity stripe: palette accent, same as the PDF (A9) -->
+                                    <Border Width="3" HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                                            Style="{StaticResource SeverityStripe}" />
+                                    <Border Padding="13,8,12,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                        <StackPanel>
+                                            <!-- short title, wraps to at most two lines; the full title is the row's tooltip -->
+                                            <TextBlock x:Name="ShortTitle" Text="{Binding ShortTitle, Mode=OneWay}"
+                                                       Style="{StaticResource TextBodyStrong}"
+                                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                                       LineStackingStrategy="BlockLineHeight" LineHeight="17" MaxHeight="34" />
+                                            <DockPanel Margin="0,4,0,0" LastChildFill="False">
+                                                <comp:StatusChip DockPanel.Dock="Left" Text="{Binding SeverityText, Mode=OneWay}"
+                                                                 Kind="{Binding SeverityTone, Mode=OneWay}" />
+                                                <TextBlock DockPanel.Dock="Left" Text="{Binding CountText, Mode=OneWay}"
+                                                           Style="{StaticResource TextCaption}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                <comp:StatusChip DockPanel.Dock="Left" Margin="8,0,0,0" Kind="NotApplicable"
+                                                                 Text="{Binding ExceptionText, Mode=OneWay}"
+                                                                 Visibility="{Binding ExceptionText, Converter={StaticResource StringToVisibility}, Mode=OneWay}" />
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding PointsText, Mode=OneWay}"
+                                                           Style="{StaticResource TextCaption}" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource StatusOkBrush}" VerticalAlignment="Center"
+                                                           ToolTip="Points the score gains when this finding is fixed" />
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <DataTemplate.Triggers>
+                                    <!-- a fully excepted finding (only listed with "Show fully excepted") is muted -->
+                                    <DataTrigger Binding="{Binding ExceptionText, Mode=OneWay}" Value="Excepted">
+                                        <Setter TargetName="Row" Property="Opacity" Value="0.6" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="AutomationProperties.Name" Value="{Binding ShortTitle, Mode=OneWay}" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border Background="{TemplateBinding Background}">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background">
+                                                        <Setter.Value><DynamicResource ResourceKey="NavHoverBrush" /></Setter.Value>
+                                                    </Setter>
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter Property="Background">
+                                                        <Setter.Value><DynamicResource ResourceKey="SelectedBackgroundBrush" /></Setter.Value>
+                                                    </Setter>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                </Border>
+            </Grid>
+
+            <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                          Background="Transparent" ResizeBehavior="PreviousAndNext" Focusable="False"
+                          ToolTip="Drag to resize the list" />
+
+            <!-- Right: finding card -->
+            <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource RadiusCard}">
+                <ScrollViewer x:Name="CardScroll" VerticalScrollBarVisibility="Auto" Padding="20,16,20,20">
+                    <StackPanel>
+                        <TextBlock Text="Select a finding to see the affected objects and how to fix it." TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TextBody}">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedFinding}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <StackPanel x:Name="FindingCard"
+                                    Visibility="{Binding SelectedFinding, Converter={StaticResource NullToVisibility}}">
+
+                            <!-- 1 · Header: severity, title, rule id, weight, points -->
+                            <StackPanel x:Name="CardHeader">
+                                <StackPanel Orientation="Horizontal">
+                                    <comp:StatusChip Text="{Binding SelectedSeverityText, Mode=OneWay}" Kind="{Binding SelectedSeverityTone, Mode=OneWay}" />
+                                    <TextBlock Text="{Binding SelectedFinding.RuleId, Mode=OneWay}" Style="{StaticResource TextMono}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                    <TextBlock Style="{StaticResource TextCaption}" VerticalAlignment="Center" Margin="10,0,0,0">
+                                        <Run Text="weight " /><Run Text="{Binding SelectedFinding.Weight, Mode=OneWay}" /><Run Text="/10" />
+                                    </TextBlock>
+                                    <!-- S17-4: what fixing this rule is worth (from the score model, ADR 0002) -->
+                                    <TextBlock Style="{StaticResource TextCaption}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"
+                                               Foreground="{DynamicResource StatusOkBrush}"
+                                               Visibility="{Binding SelectedPoints, Converter={StaticResource NonZeroToVisibility}, Mode=OneWay}">
+                                        <Run Text="+" /><Run Text="{Binding SelectedPoints, Mode=OneWay}" /><Run Text=" points if fixed" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <TextBlock x:Name="CardTitle" Text="{Binding SelectedFinding.Title, Mode=OneWay}" Style="{StaticResource TextHeading}"
+                                           TextWrapping="Wrap" Margin="0,8,0,0" />
+                                <TextBlock Text="{Binding CardObservation, Mode=OneWay}" Visibility="{Binding CardObservation, Converter={StaticResource StringToVisibility}, Mode=OneWay}"
+                                           Style="{StaticResource CardSummary}" />
+                                <TextBlock Text="{Binding CardWhat, Mode=OneWay}" Visibility="{Binding CardWhat, Converter={StaticResource StringToVisibility}, Mode=OneWay}"
+                                           Style="{StaticResource CardSummary}" />
+                            </StackPanel>
+
+                            <!-- 2 · Why it matters -->
+                            <StackPanel Visibility="{Binding CardWhy, Converter={StaticResource StringToVisibility}, Mode=OneWay}">
+                                <TextBlock Text="WHY IT MATTERS" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Text="{Binding CardWhy, Mode=OneWay}" Style="{StaticResource SectionText}" />
+                            </StackPanel>
+
+                            <!-- 3 · Affected objects: table (double-click opens the object, S15-2) + exception per object -->
+                            <DockPanel Margin="0,16,0,4" LastChildFill="False">
+                                <TextBlock DockPanel.Dock="Left" Text="AFFECTED OBJECTS" Style="{StaticResource TextOverline}" VerticalAlignment="Center" />
+                                <CheckBox DockPanel.Dock="Right" Content="Hide excepted objects" IsChecked="{Binding HideExceptions}" />
+                            </DockPanel>
+                            <shared:DataTable x:Name="ObjectsTable" Height="260" ShowExport="False" DataContext="{Binding ObjectsTable}" />
+
+                            <!-- S17-2 exception for the selected object (ADR 0001) -->
+                            <Border x:Name="ExceptionForm" Margin="0,12,0,0" Padding="12" CornerRadius="{StaticResource RadiusControl}"
+                                    Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                <StackPanel>
+                                    <TextBlock Text="EXCEPTION FOR THE SELECTED OBJECT" Style="{StaticResource TextOverline}" />
+                                    <TextBlock Text="Select an object in the table. Excepted objects stay visible (greyed) and stop counting in the score until the exception expires."
+                                               Style="{StaticResource TextCaption}" TextWrapping="Wrap" Margin="0,4,0,8" />
+                                    <TextBox x:Name="ExceptionReason" Style="{StaticResource DarkTextBox}"
+                                             Text="{Binding ExceptionReason, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"
+                                             Tag="Reason (required), e.g. 'service account, rotated quarterly, ticket 4711'"
+                                             AutomationProperties.Name="Exception reason (required)" />
+                                    <TextBlock Text="{Binding ExceptionReasonError, Mode=OneWay}" Visibility="{Binding ExceptionReasonError, Converter={StaticResource StringToVisibility}, Mode=OneWay}"
+                                               Style="{StaticResource FieldError}" />
+                                    <WrapPanel Margin="0,8,0,0">
+                                        <TextBlock Text="Expires" Style="{StaticResource TextCaption}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <DatePicker x:Name="ExceptionExpiry" Width="150" Margin="0,0,8,0"
+                                                    SelectedDate="{Binding ExceptionExpiry, ValidatesOnNotifyDataErrors=True}"
+                                                    AutomationProperties.Name="Exception expiry date" />
+                                        <TextBlock Text="max. 365 days" Style="{StaticResource TextCaption}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                                        <Button Content="+ Add exception" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                                Command="{Binding AddExceptionCommand}" />
+                                        <Button Content="Remove exception" Style="{StaticResource SecondaryButton}"
+                                                Command="{Binding RemoveExceptionCommand}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding ExceptionExpiryError, Mode=OneWay}" Visibility="{Binding ExceptionExpiryError, Converter={StaticResource StringToVisibility}, Mode=OneWay}"
+                                               Style="{StaticResource FieldError}" />
+                                    <TextBlock Text="{Binding LegacyNote, Mode=OneWay}" Visibility="{Binding LegacyNote, Converter={StaticResource StringToVisibility}, Mode=OneWay}"
+                                               Style="{StaticResource CardSummary}" Foreground="{DynamicResource StatusWarnBrush}" />
                                 </StackPanel>
                             </Border>
-                        </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-                <ListBox.ItemContainerStyle>
-                    <Style TargetType="ListBoxItem">
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                        <Setter Property="Padding" Value="0" />
-                        <Setter Property="Background" Value="Transparent" />
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="ListBoxItem">
-                                    <Border Background="{TemplateBinding Background}">
-                                        <ContentPresenter />
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter Property="Background" Value="#1E2235" />
-                                        </Trigger>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="#161925" />
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </ListBox.ItemContainerStyle>
-            </ListBox>
-        </Grid>
-        </Border>
 
-        <!-- Right: finding detail -->
-        <Border Grid.Column="1" Margin="24,20,24,20" Style="{StaticResource Card}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <TextBlock Text="Select a finding to view details"
-                           Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding SelectedFinding}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                            <!-- 4 · How to fix: text + fix block (S16-3) — shown and copied, never run by DirHealth (read-only) -->
+                            <StackPanel Visibility="{Binding SelectedRule, Converter={StaticResource NullToVisibility}}">
+                                <TextBlock Text="HOW TO FIX" Style="{StaticResource SectionLabel}" Foreground="{DynamicResource AccentTextBrush}" />
+                                <TextBlock Text="{Binding SelectedRule.HowToFix, Mode=OneWay}" Style="{StaticResource SectionText}" />
+                                <DockPanel Margin="0,10,0,0" LastChildFill="False">
+                                    <TextBlock DockPanel.Dock="Left" Text="FIX (POWERSHELL)" Style="{StaticResource TextOverline}" VerticalAlignment="Center" />
+                                    <Button DockPanel.Dock="Right" Content="Copy" Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding CopyFixCommand}" AutomationProperties.Name="Copy fix command" />
+                                </DockPanel>
+                                <TextBox Text="{Binding SelectedRule.Fix, Mode=OneWay}" Style="{StaticResource CodeBox}" MaxHeight="170"
+                                         AutomationProperties.Name="Fix command" />
 
-                <!-- Finding card (S16-2): fixed grid — title, rule, what/why/how, fix block, references, objects -->
-                <StackPanel>
-                    <StackPanel.Style>
-                        <Style TargetType="StackPanel">
-                            <Setter Property="Visibility" Value="Visible" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding SelectedFinding}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </StackPanel.Style>
+                                <!-- 5 · Risk and undo -->
+                                <TextBlock Text="RISK AND UNDO" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Style="{StaticResource SectionText}" Foreground="{DynamicResource StatusWarnBrush}">
+                                    <Run Text="Operational risk: " FontWeight="SemiBold" /><Run Text="{Binding SelectedRule.FixRisk, Mode=OneWay}" />
+                                </TextBlock>
+                                <DockPanel Margin="0,10,0,0" LastChildFill="False">
+                                    <TextBlock DockPanel.Dock="Left" Text="UNDO" Style="{StaticResource TextOverline}" VerticalAlignment="Center" />
+                                    <Button DockPanel.Dock="Right" Content="Copy" Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding CopyRevertCommand}" AutomationProperties.Name="Copy undo command" />
+                                </DockPanel>
+                                <TextBox Text="{Binding SelectedRule.Revert, Mode=OneWay}" Style="{StaticResource CodeBox}" MaxHeight="120"
+                                         AutomationProperties.Name="Undo command" />
+                                <TextBlock Text="DirHealth only reads Active Directory. These commands are for you to review and run; they start with -WhatIf and save a backup file first."
+                                           Style="{StaticResource TextCaption}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            </StackPanel>
 
-                    <TextBlock Text="{Binding SelectedFinding.Title, Mode=OneWay}" FontSize="16" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                    <TextBlock FontSize="11" Margin="0,4,0,10" Foreground="{DynamicResource TextSecondaryBrush}">
-                        <Run Text="{Binding SelectedFinding.RuleId, Mode=OneWay}" FontFamily="Consolas" />
-                        <Run Text="  ·  " /><Run Text="{Binding SelectedFinding.Severity, Mode=OneWay}" />
-                        <Run Text="  ·  weight " /><Run Text="{Binding SelectedFinding.Weight, Mode=OneWay}" /><Run Text="/10" />
-                    </TextBlock>
-                    <!-- S17-4: what fixing this rule is worth (from the score model, ADR 0002) -->
-                    <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="#4ADE80" Margin="0,0,0,8"
-                               Visibility="{Binding SelectedPoints, Converter={StaticResource NonZeroToVisibility}, Mode=OneWay}">
-                        <Run Text="+" /><Run Text="{Binding SelectedPoints, Mode=OneWay}" /><Run Text=" points if fixed" />
-                    </TextBlock>
-                    <TextBlock Text="{Binding SelectedFinding.Description, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" />
-
-                    <TextBlock Text="WHAT IS IT" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <TextBlock Text="{Binding SelectedRule.What, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,10" />
-                    <TextBlock Text="WHY IT MATTERS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <TextBlock Text="{Binding SelectedRule.Why, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,10" />
-                    <TextBlock Text="HOW TO FIX" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource AccentTextBrush}" />
-                    <TextBlock Text="{Binding SelectedRule.HowToFix, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,12" />
-
-                    <!-- Fix block (S16-3): shown and copied, never run by DirHealth (read-only) -->
-                    <Border Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,12"
-                            Visibility="{Binding SelectedRule, Converter={StaticResource NullToVisibility}}">
-                        <StackPanel>
-                            <DockPanel LastChildFill="False">
-                                <TextBlock DockPanel.Dock="Left" Text="FIX (POWERSHELL)" FontSize="10" FontWeight="SemiBold"
-                                           Foreground="{StaticResource AccentTextBrush}" VerticalAlignment="Center" />
-                                <Button DockPanel.Dock="Right" Content="Copy" Style="{StaticResource SecondaryButton}"
-                                        Padding="10,2" FontSize="11" Command="{Binding CopyFixCommand}"
-                                        AutomationProperties.Name="Copy fix command" />
-                            </DockPanel>
-                            <TextBox Text="{Binding SelectedRule.Fix, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
-                                     TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" MaxHeight="160"
-                                     VerticalScrollBarVisibility="Auto" Margin="0,6,0,6"
-                                     Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                                     BorderBrush="{DynamicResource BorderBrush}" Padding="6" />
-                            <TextBlock FontSize="11.5" TextWrapping="Wrap" Foreground="#FCD34D">
-                                <Run Text="Operational risk: " FontWeight="SemiBold" /><Run Text="{Binding SelectedRule.FixRisk, Mode=OneWay}" />
-                            </TextBlock>
-                            <DockPanel LastChildFill="False" Margin="0,10,0,0">
-                                <TextBlock DockPanel.Dock="Left" Text="UNDO" FontSize="10" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                                <Button DockPanel.Dock="Right" Content="Copy" Style="{StaticResource SecondaryButton}"
-                                        Padding="10,2" FontSize="11" Command="{Binding CopyRevertCommand}"
-                                        AutomationProperties.Name="Copy undo command" />
-                            </DockPanel>
-                            <TextBox Text="{Binding SelectedRule.Revert, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
-                                     TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" MaxHeight="110"
-                                     VerticalScrollBarVisibility="Auto" Margin="0,6,0,6"
-                                     Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                                     BorderBrush="{DynamicResource BorderBrush}" Padding="6" />
-                            <TextBlock Text="DirHealth only reads Active Directory. These commands are for you to review and run; they start with -WhatIf and save a backup file first."
-                                       FontSize="10.5" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <!-- 6 · References -->
+                            <TextBlock Text="REFERENCES" Style="{StaticResource SectionLabel}" />
+                            <ItemsControl ItemsSource="{Binding SelectedFinding.References, Mode=OneWay}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Content="{Binding Label, Mode=OneWay}" HorizontalAlignment="Left" Cursor="Hand"
+                                                Background="Transparent" BorderThickness="0" Padding="0,2"
+                                                FontSize="{StaticResource FontSizeBody}"
+                                                Foreground="{DynamicResource AccentTextBrush}" ToolTip="{Binding Url, Mode=OneWay}"
+                                                Command="{Binding DataContext.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Url}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
-                    </Border>
-
-                    <!-- References -->
-                    <TextBlock Text="REFERENCES" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <ItemsControl ItemsSource="{Binding SelectedFinding.References, Mode=OneWay}" Margin="0,2,0,12">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Content="{Binding Label, Mode=OneWay}" HorizontalAlignment="Left" Cursor="Hand"
-                                        Background="Transparent" BorderThickness="0" Padding="0,2" FontSize="12"
-                                        Foreground="{StaticResource AccentTextBrush}" ToolTip="{Binding Url, Mode=OneWay}"
-                                        Command="{Binding DataContext.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding Url}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <!-- Affected objects: table with export; double-click opens the object (S15-2) -->
-                    <TextBlock Text="AFFECTED OBJECTS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <shared:DataTable Height="300" Margin="0,4,0,0" DataContext="{Binding ObjectsTable}" />
-                    <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibility}}" />
-                </StackPanel>
-
-                <!-- S17-2 exceptions per object (ADR 0001) — replaces the category acknowledge -->
-                <StackPanel Margin="0,16,0,0">
-                    <StackPanel.Style>
-                        <Style TargetType="StackPanel">
-                            <Setter Property="Visibility" Value="Visible" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding SelectedFinding}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </StackPanel.Style>
-                    <TextBlock Text="EXCEPTION FOR THE SELECTED OBJECT" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
-                    <TextBlock Text="Select an object in the table above. Excepted objects stay visible (greyed) and stop counting in the score until the exception expires."
-                               FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" />
-                    <TextBox Style="{StaticResource DarkTextBox}"
-                             Text="{Binding ExceptionReason, UpdateSourceTrigger=PropertyChanged}"
-                             Tag="Reason (required), e.g. 'service account, rotated quarterly, ticket 4711'"
-                             AutomationProperties.Name="Exception reason" Margin="0,0,0,8" />
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="Expires" VerticalAlignment="Center" FontSize="12" Margin="0,0,8,0"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <DatePicker SelectedDate="{Binding ExceptionExpiry}" Width="140"
-                                    AutomationProperties.Name="Exception expiry date" />
-                        <TextBlock Text="(max. 365 days)" VerticalAlignment="Center" FontSize="11" Margin="8,0,0,0"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="+ Add exception" Style="{StaticResource SecondaryButton}" Padding="12,6" FontSize="12"
-                                Command="{Binding AddExceptionCommand}" Margin="0,0,8,0" />
-                        <Button Content="Remove exception" Style="{StaticResource SecondaryButton}" Padding="12,6" FontSize="12"
-                                Command="{Binding RemoveExceptionCommand}" />
-                    </StackPanel>
-                    <CheckBox Content="Hide excepted objects" IsChecked="{Binding HideExceptions}" Margin="0,10,0,0"
-                              Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" />
-                    <TextBlock Text="{Binding LegacyNote, Mode=OneWay}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0"
-                               Foreground="#FCD34D"
-                               Visibility="{Binding LegacyNote, Converter={StaticResource StringToVisibility}}" />
-                </StackPanel>
-            </StackPanel>
-            </ScrollViewer>
-        </Border>
+                </ScrollViewer>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>
