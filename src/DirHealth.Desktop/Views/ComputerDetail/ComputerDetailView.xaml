@@ -243,9 +243,11 @@
                               AutomationProperties.Name="EventLog">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Time" Width="130" Binding="{Binding TimeGenerated, Mode=OneWay, StringFormat={}{0:dd.MM.yy HH:mm:ss}}" />
-                            <DataGridTextColumn Header="Level" Width="70" Binding="{Binding Level, Mode=OneWay}" />
-                            <DataGridTextColumn Header="Source" Width="120" Binding="{Binding Source, Mode=OneWay}" />
-                            <DataGridTextColumn Header="Message" Width="*" MinWidth="240" Binding="{Binding Message, Mode=OneWay}" />
+                            <DataGridTextColumn Header="Level" Width="80" Binding="{Binding Level, Mode=OneWay}" />
+                            <DataGridTextColumn Header="Source" Width="140" Binding="{Binding Source, Mode=OneWay}" />
+                            <!-- fixed width: a star column with MinWidth squeezed Time/Level/Source in the 460 px panel;
+                                 the message scrolls horizontally instead (as with the old ListView) -->
+                            <DataGridTextColumn Header="Message" Width="400" Binding="{Binding Message, Mode=OneWay}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </StackPanel>
