@@ -99,7 +99,8 @@ public class RedesignWave2IntegrationTests
         {
             ViewSmokeTests.EnsureResources();
             var tile = new KpiTile { Label = "Critical", Value = "1", Caption = "open findings" };
-            RedesignR7Tests.Laid(tile, 70, 120);
+            RedesignR7Tests.Laid(new Border { Child = tile }, 70, 120);   // hosted like on a page
+            tile.ApplyTemplate();
             var caption = (TextBlock)tile.Template.FindName("PART_Caption", tile);
             Assert.Equal(TextWrapping.WrapWithOverflow, caption.TextWrapping);
             Assert.Equal(TextTrimming.CharacterEllipsis, caption.TextTrimming);
