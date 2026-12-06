@@ -1,77 +1,81 @@
 <UserControl x:Class="DirHealth.Desktop.Views.PrivilegedGroups.PrivilegedGroupsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="clr-namespace:DirHealth.Desktop.Components"
              xmlns:shared="clr-namespace:DirHealth.Desktop.Views.Shared">
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <!-- R5: page anatomy of the redesign (DcInventory pilot) — PageHeader with Refresh + one export
+         split button → KPI row (instead of the left column) → filter → table at full width. -->
+    <Grid Margin="24,20,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <!-- Left panel -->
-        <Border Grid.Column="0"
-                Background="{DynamicResource SurfaceBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,1,0"
-                Padding="16,20,16,16">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <!-- Title and subtitle stacked: in one Grid row they overlapped (Q4) -->
-                <StackPanel Grid.Row="0" Margin="0,0,0,16">
-                    <TextBlock Text="Privileged Groups" FontSize="20" FontWeight="Bold"
-                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                    <TextBlock Text="All elevated AD groups" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                </StackPanel>
-
-                <StackPanel Grid.Row="1">
-                    <Border Background="{DynamicResource BackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="6" Padding="12,8" Margin="0,0,0,6">
-                        <StackPanel>
-                            <TextBlock Text="TOTAL MEMBERS" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
-                            <TextBlock Text="{Binding TotalMembers}" FontSize="24" FontWeight="Black"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Background="{DynamicResource BackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="6" Padding="12,8" Margin="0,0,0,16">
-                        <StackPanel>
-                            <TextBlock Text="EMPTY GROUPS" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
-                            <TextBlock Text="{Binding EmptyGroups}" FontSize="24" FontWeight="Black"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Button Style="{StaticResource PrimaryButton}"
-                            Content="↻  Refresh" Command="{Binding LoadCommand}"
+        <comp:PageHeader Grid.Row="0" Title="Privileged Groups"
+                         Subtitle="Members of every elevated AD group, found by SID — empty and unresolved groups keep a row"
+                         Meta="{Binding StatusMessage}">
+            <comp:PageHeader.Actions>
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource SecondaryButton}" Content="↻  Refresh" Command="{Binding LoadCommand}"
                             IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBool}}"
-                            HorizontalAlignment="Stretch" Margin="0,0,0,8" />
-
-                    <ProgressBar IsIndeterminate="True" Height="2"
-                                 Background="Transparent" Foreground="{StaticResource AccentBrush}"
-                                 BorderThickness="0"
-                                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
-
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="11"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap" Margin="0,8,0,0"
-                               Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibility}}" />
+                            AutomationProperties.Name="Refresh privileged groups" />
+                    <comp:SplitButton x:Name="ExportButton" Margin="8,0,0,0" Content="Export CSV"
+                                      DropDownLabel="More export formats"
+                                      Command="{Binding Table.ExportFilteredCommand}"
+                                      ToolTip="{Binding Table.ExportFilteredLabel}">
+                        <comp:SplitButton.ContextMenu>
+                            <ContextMenu Style="{DynamicResource DarkContextMenu}">
+                                <MenuItem Header="{Binding Table.ExportFilteredLabel, Mode=OneWay}" Command="{Binding Table.ExportFilteredCommand}" />
+                                <MenuItem Header="{Binding Table.ExportAllLabel, Mode=OneWay}"      Command="{Binding Table.ExportAllCommand}" />
+                                <Separator />
+                                <MenuItem Header="{Binding Table.ExportXlsxFilteredLabel, Mode=OneWay}" Command="{Binding Table.ExportXlsxFilteredCommand}" />
+                                <MenuItem Header="{Binding Table.ExportXlsxAllLabel, Mode=OneWay}"      Command="{Binding Table.ExportXlsxAllCommand}" />
+                                <Separator />
+                                <MenuItem Header="Visible columns only" IsCheckable="True" StaysOpenOnClick="True"
+                                          IsChecked="{Binding Table.ExportVisibleOnly}" />
+                            </ContextMenu>
+                        </comp:SplitButton.ContextMenu>
+                    </comp:SplitButton>
                 </StackPanel>
-            </Grid>
-        </Border>
+            </comp:PageHeader.Actions>
+        </comp:PageHeader>
 
-        <!-- Right: group list -->
-        <Grid Grid.Column="1" Margin="24,20,24,20">
+        <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2" Margin="0,0,0,8"
+                     Background="Transparent" Foreground="{StaticResource AccentBrush}" BorderThickness="0"
+                     Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
+
+        <!-- KPI row. A failed load shows "not available" (state.failed), never 0. -->
+        <UniformGrid Grid.Row="2" Rows="1" Margin="0,0,0,16">
+            <comp:KpiTile Margin="0,0,12,0" Label="Privileged groups" Value="{Binding GroupCount}"
+                          Caption="checked by SID" IsUnavailable="{Binding HasError}" />
+            <comp:KpiTile Margin="0,0,12,0" Label="Total members" Value="{Binding TotalMembers}"
+                          Caption="across all groups" IsUnavailable="{Binding HasError}" />
+            <comp:KpiTile Margin="0,0,12,0" Label="Empty groups" Value="{Binding EmptyGroups}"
+                          Caption="no members — as intended" IsUnavailable="{Binding HasError}" />
+            <!-- an unresolved group is a failed lookup (violet), never "0 members" -->
+            <comp:KpiTile Label="Not resolved" Value="{Binding NotFoundCount}"
+                          Caption="group not found by SID" IsUnavailable="{Binding HasError}">
+                <comp:KpiTile.Style>
+                    <Style TargetType="comp:KpiTile" BasedOn="{StaticResource {x:Type comp:KpiTile}}">
+                        <Setter Property="Accent" Value="Failed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding NotFoundCount}" Value="0">
+                                <Setter Property="Accent" Value="Neutral" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </comp:KpiTile.Style>
+            </comp:KpiTile>
+        </UniformGrid>
+
+        <comp:SearchBox Grid.Row="3" Width="360" HorizontalAlignment="Left" Margin="0,0,0,10"
+                        Placeholder="Filter by group, member or status"
+                        Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+
+        <Grid Grid.Row="4">
             <TextBlock Text="Click Refresh to load privileged groups."
                        Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13"
                        HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -79,27 +83,38 @@
                     <Style TargetType="TextBlock">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding Groups}" Value="{x:Null}">
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Groups}" Value="{x:Null}" />
+                                    <Condition Binding="{Binding HasError}" Value="False" />
+                                </MultiDataTrigger.Conditions>
                                 <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
+                            </MultiDataTrigger>
                         </Style.Triggers>
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
 
+            <TextBlock FontSize="13" TextWrapping="Wrap" MaxWidth="420"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource BannerErrorBrush}"
+                       Text="{Binding StatusMessage, StringFormat='⚠ Could not load privileged groups: {0}'}"
+                       Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+
             <!-- One row per membership; empty / not-found groups keep a row with a Status (S14-2) -->
-            <shared:DataTable DataContext="{Binding Table}">
-                <shared:DataTable.Style>
-                    <Style TargetType="UserControl">
+            <Grid>
+                <Grid.Style>
+                    <Style TargetType="Grid">
                         <Setter Property="Visibility" Value="Visible" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding DataContext.Groups, RelativeSource={RelativeSource AncestorType=Grid}}" Value="{x:Null}">
+                            <DataTrigger Binding="{Binding Groups}" Value="{x:Null}">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </shared:DataTable.Style>
-            </shared:DataTable>
+                </Grid.Style>
+                <shared:DataTable DataContext="{Binding Table}" ShowExport="False" />
+            </Grid>
         </Grid>
     </Grid>
 </UserControl>

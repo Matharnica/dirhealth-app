@@ -19,7 +19,8 @@
                          Meta="{Binding StatusMessage}">
             <comp:PageHeader.Actions>
                 <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource PrimaryButton}" Content="↻  Refresh" Command="{Binding LoadCommand}"
+                    <!-- R5/M9: Refresh is secondary — "Run scan" in the title bar is the only primary action -->
+                    <Button Style="{StaticResource SecondaryButton}" Content="↻  Refresh" Command="{Binding LoadCommand}"
                             IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBool}}"
                             AutomationProperties.Name="Refresh domain controllers" />
                     <!-- Export: CSV of the filtered rows as the primary action, every format in the menu

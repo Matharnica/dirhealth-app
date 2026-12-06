@@ -1,71 +1,68 @@
 <UserControl x:Class="DirHealth.Desktop.Views.DataQuality.DataQualityView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="clr-namespace:DirHealth.Desktop.Components">
+    <!-- R5: page anatomy of the redesign (DcInventory pilot) — PageHeader with Refresh + export →
+         KPI row (instead of the left column) → completeness bars, biggest gap first, coloured by
+         threshold (design review N9). -->
+    <Grid Margin="24,20,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <!-- Left panel -->
-        <Border Grid.Column="0"
-                Background="{DynamicResource SurfaceBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,1,0"
-                Padding="16,20,16,16">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <!-- Title and subtitle stacked: in one Grid row they overlapped (Q4) -->
-                <StackPanel Grid.Row="0" Margin="0,0,0,16">
-                    <TextBlock Text="Data Quality" FontSize="20" FontWeight="Bold"
-                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                    <TextBlock Text="User master-data completeness" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                </StackPanel>
-
-                <StackPanel Grid.Row="1">
-                    <Border Background="{DynamicResource BackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="6" Padding="12,8" Margin="0,0,0,16">
-                        <StackPanel>
-                            <TextBlock Text="USERS ANALYSED" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
-                            <TextBlock Text="{Binding TotalUsers}" FontSize="24" FontWeight="Black"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Button Style="{StaticResource PrimaryButton}"
-                            Content="↻  Refresh" Command="{Binding LoadCommand}"
-                            AutomationProperties.Name="Refresh data quality report"
+        <comp:PageHeader Grid.Row="0" Title="Data Quality"
+                         Subtitle="How completely the master data of user accounts is filled in"
+                         Meta="{Binding StatusMessage}">
+            <comp:PageHeader.Actions>
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource SecondaryButton}" Content="↻  Refresh" Command="{Binding LoadCommand}"
                             IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBool}}"
-                            HorizontalAlignment="Stretch" Margin="0,0,0,8" />
-
-                    <Button Style="{StaticResource SecondaryButton}"
-                            Content="⤓  Export CSV" Command="{Binding ExportCsvCommand}"
-                            AutomationProperties.Name="Export data quality report to CSV"
-                            HorizontalAlignment="Stretch" Margin="0,0,0,8" />
-
-                    <ProgressBar IsIndeterminate="True" Height="2"
-                                 Background="Transparent" Foreground="{StaticResource AccentBrush}"
-                                 BorderThickness="0"
-                                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
-
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="11"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap" Margin="0,8,0,0"
-                               Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibility}}" />
+                            AutomationProperties.Name="Refresh data quality report" />
+                    <comp:SplitButton x:Name="ExportButton" Margin="8,0,0,0" Content="Export CSV"
+                                      DropDownLabel="More export formats"
+                                      Command="{Binding ExportCsvCommand}"
+                                      ToolTip="Export data quality report to CSV">
+                        <comp:SplitButton.ContextMenu>
+                            <ContextMenu Style="{DynamicResource DarkContextMenu}">
+                                <MenuItem Header="CSV (all attributes)" Command="{Binding ExportCsvCommand}" />
+                            </ContextMenu>
+                        </comp:SplitButton.ContextMenu>
+                    </comp:SplitButton>
                 </StackPanel>
-            </Grid>
-        </Border>
+            </comp:PageHeader.Actions>
+        </comp:PageHeader>
 
-        <!-- Right: completeness bars -->
-        <Grid Grid.Column="1" Margin="24,20,24,20">
+        <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2" Margin="0,0,0,8"
+                     Background="Transparent" Foreground="{StaticResource AccentBrush}" BorderThickness="0"
+                     Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
+
+        <!-- KPI row. A failed load shows "not available" (state.failed), never 0. -->
+        <UniformGrid Grid.Row="2" Rows="1" Margin="0,0,0,16">
+            <comp:KpiTile Margin="0,0,12,0" Label="Users analysed" Value="{Binding TotalUsers}"
+                          Caption="enabled and disabled" IsUnavailable="{Binding HasError}" />
+            <comp:KpiTile Margin="0,0,12,0" Label="Attributes" Value="{Binding AttributeCount}"
+                          Caption="checked per user" IsUnavailable="{Binding HasError}" />
+            <comp:KpiTile Margin="0,0,12,0" Label="Below 60 %" Value="{Binding LowCount}"
+                          Caption="attributes mostly empty" IsUnavailable="{Binding HasError}">
+                <comp:KpiTile.Style>
+                    <Style TargetType="comp:KpiTile" BasedOn="{StaticResource {x:Type comp:KpiTile}}">
+                        <Setter Property="Accent" Value="Warn" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding LowCount}" Value="0">
+                                <Setter Property="Accent" Value="Neutral" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </comp:KpiTile.Style>
+            </comp:KpiTile>
+            <comp:KpiTile Label="Average" Value="{Binding AverageLabel}"
+                          Caption="completeness of all attributes" IsUnavailable="{Binding HasError}" />
+        </UniformGrid>
+
+        <Grid Grid.Row="3">
             <!-- Not-loaded placeholder -->
             <TextBlock Text="Click Refresh to measure data completeness."
                        Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13"
@@ -75,7 +72,7 @@
             <!-- Error state -->
             <TextBlock FontSize="13" TextWrapping="Wrap" MaxWidth="420"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                       Foreground="#FCA5A5"
+                       Foreground="{DynamicResource BannerErrorBrush}"
                        Text="{Binding ErrorMessage, StringFormat='⚠ Could not load data quality: {0}'}"
                        Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
 
@@ -85,43 +82,64 @@
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}" />
 
-            <ItemsControl ItemsSource="{Binding Attributes}"
-                          AutomationProperties.Name="Attribute completeness"
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
                           Visibility="{Binding TotalUsers, Converter={StaticResource NonZeroToVisibility}}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,8">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <Grid Grid.Row="0" Margin="0,0,0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding AttributeName}"
-                                               FontWeight="SemiBold" FontSize="13"
-                                               Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding CountLabel}"
-                                               FontSize="11" Margin="0,0,12,0" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                                    <TextBlock Grid.Column="2" Text="{Binding PercentLabel}"
-                                               FontSize="13" FontWeight="Bold" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                <ItemsControl ItemsSource="{Binding Rows}"
+                              AutomationProperties.Name="Attribute completeness, lowest first">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding AttributeName}"
+                                                   FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding CountLabel}"
+                                                   FontSize="11" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <!-- level as text, not colour alone -->
+                                        <comp:StatusChip x:Name="LevelChip" Grid.Column="2" Margin="0,0,12,0"
+                                                         Text="{Binding LevelText}" Kind="Neutral" />
+                                        <TextBlock Grid.Column="3" Text="{Binding PercentLabel}"
+                                                   FontSize="13" FontWeight="Bold" VerticalAlignment="Center" MinWidth="48"
+                                                   TextAlignment="Right"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                    <ProgressBar x:Name="Bar" Grid.Row="1" Height="10" Minimum="0" Maximum="100"
+                                                 Value="{Binding Percent, Mode=OneWay}"
+                                                 Background="{DynamicResource BackgroundBrush}"
+                                                 Foreground="{StaticResource AccentBrush}"
+                                                 BorderThickness="0" />
                                 </Grid>
-                                <ProgressBar Grid.Row="1" Height="10" Minimum="0" Maximum="100"
-                                             Value="{Binding Percent, Mode=OneWay}"
-                                             Background="{DynamicResource BackgroundBrush}"
-                                             Foreground="{StaticResource AccentBrush}"
-                                             BorderThickness="0" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Level}" Value="Low">
+                                    <Setter TargetName="LevelChip" Property="Kind" Value="Warn" />
+                                    <Setter TargetName="Bar" Property="Foreground">
+                                        <Setter.Value><DynamicResource ResourceKey="StatusWarnBrush" /></Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Level}" Value="Good">
+                                    <Setter TargetName="LevelChip" Property="Kind" Value="Ok" />
+                                    <Setter TargetName="Bar" Property="Foreground">
+                                        <Setter.Value><DynamicResource ResourceKey="StatusOkBrush" /></Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </Grid>
     </Grid>
 </UserControl>

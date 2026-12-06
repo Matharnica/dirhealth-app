@@ -1,115 +1,102 @@
 <UserControl x:Class="DirHealth.Desktop.Views.GpoBrowser.GpoBrowserView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="clr-namespace:DirHealth.Desktop.Components"
              xmlns:shared="clr-namespace:DirHealth.Desktop.Views.Shared">
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <!-- R5: page anatomy of the redesign (DcInventory pilot) — PageHeader with Refresh + one export
+         split button → KPI row (instead of the left column) → filter → table at full width. -->
+    <Grid Margin="24,20,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <!-- Left panel -->
-        <Border Grid.Column="0"
-                Background="{DynamicResource SurfaceBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,1,0"
-                Padding="16,20,16,16">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <!-- Title and subtitle stacked: in one Grid row they overlapped (Q4) -->
-                <StackPanel Grid.Row="0" Margin="0,0,0,16">
-                    <TextBlock Text="Group Policy" FontSize="20" FontWeight="Bold"
-                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                    <TextBlock Text="GPO hygiene &amp; link status" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                </StackPanel>
-
-                <StackPanel Grid.Row="1">
-                    <Border Background="{DynamicResource BackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="6" Padding="12,8" Margin="0,0,0,6">
-                        <StackPanel>
-                            <TextBlock Text="TOTAL GPOS" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
-                            <TextBlock Text="{Binding GpoCount}" FontSize="24" FontWeight="Black"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Background="{DynamicResource BackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="6" Padding="12,8" Margin="0,0,0,6">
-                        <StackPanel>
-                            <TextBlock Text="ORPHANED (UNLINKED)" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
-                            <TextBlock Text="{Binding OrphanedCount}" FontSize="24" FontWeight="Black"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Background="{DynamicResource BackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="6" Padding="12,8" Margin="0,0,0,16">
-                        <StackPanel>
-                            <TextBlock Text="DISABLED" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
-                            <TextBlock Text="{Binding DisabledCount}" FontSize="24" FontWeight="Black"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Button Style="{StaticResource PrimaryButton}"
-                            Content="↻  Refresh" Command="{Binding LoadCommand}"
-                            AutomationProperties.Name="Refresh group policy objects"
+        <comp:PageHeader Grid.Row="0" Title="Group Policy"
+                         Subtitle="Group policy objects, their link status and when they last changed"
+                         Meta="{Binding StatusMessage}">
+            <comp:PageHeader.Actions>
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource SecondaryButton}" Content="↻  Refresh" Command="{Binding LoadCommand}"
                             IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBool}}"
-                            HorizontalAlignment="Stretch" Margin="0,0,0,8" />
-
-                    <ProgressBar IsIndeterminate="True" Height="2"
-                                 Background="Transparent" Foreground="{StaticResource AccentBrush}"
-                                 BorderThickness="0"
-                                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
-
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="11"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap" Margin="0,8,0,0"
-                               Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibility}}" />
+                            AutomationProperties.Name="Refresh group policy objects" />
+                    <comp:SplitButton x:Name="ExportButton" Margin="8,0,0,0" Content="Export CSV"
+                                      DropDownLabel="More export formats"
+                                      Command="{Binding Table.ExportFilteredCommand}"
+                                      ToolTip="{Binding Table.ExportFilteredLabel}">
+                        <comp:SplitButton.ContextMenu>
+                            <ContextMenu Style="{DynamicResource DarkContextMenu}">
+                                <MenuItem Header="{Binding Table.ExportFilteredLabel, Mode=OneWay}" Command="{Binding Table.ExportFilteredCommand}" />
+                                <MenuItem Header="{Binding Table.ExportAllLabel, Mode=OneWay}"      Command="{Binding Table.ExportAllCommand}" />
+                                <Separator />
+                                <MenuItem Header="{Binding Table.ExportXlsxFilteredLabel, Mode=OneWay}" Command="{Binding Table.ExportXlsxFilteredCommand}" />
+                                <MenuItem Header="{Binding Table.ExportXlsxAllLabel, Mode=OneWay}"      Command="{Binding Table.ExportXlsxAllCommand}" />
+                                <Separator />
+                                <MenuItem Header="Visible columns only" IsCheckable="True" StaysOpenOnClick="True"
+                                          IsChecked="{Binding Table.ExportVisibleOnly}" />
+                            </ContextMenu>
+                        </comp:SplitButton.ContextMenu>
+                    </comp:SplitButton>
                 </StackPanel>
-            </Grid>
-        </Border>
+            </comp:PageHeader.Actions>
+        </comp:PageHeader>
 
-        <!-- Right: GPO list -->
-        <Grid Grid.Column="1" Margin="24,20,24,20">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2" Margin="0,0,0,8"
+                     Background="Transparent" Foreground="{StaticResource AccentBrush}" BorderThickness="0"
+                     Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
 
+        <!-- KPI row. A failed load shows "not available" (state.failed), never 0. -->
+        <UniformGrid Grid.Row="2" Rows="1" Margin="0,0,0,16">
+            <comp:KpiTile Margin="0,0,12,0" Label="GPOs" Value="{Binding GpoCount}"
+                          Caption="in this domain" IsUnavailable="{Binding HasError}" />
+            <comp:KpiTile Margin="0,0,12,0" Label="Active" Value="{Binding ActiveCount}"
+                          Caption="linked and enabled" IsUnavailable="{Binding HasError}" />
+            <comp:KpiTile Margin="0,0,12,0" Label="Orphaned" Value="{Binding OrphanedCount}"
+                          Caption="linked nowhere" IsUnavailable="{Binding HasError}">
+                <comp:KpiTile.Style>
+                    <Style TargetType="comp:KpiTile" BasedOn="{StaticResource {x:Type comp:KpiTile}}">
+                        <Setter Property="Accent" Value="Warn" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding OrphanedCount}" Value="0">
+                                <Setter Property="Accent" Value="Neutral" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </comp:KpiTile.Style>
+            </comp:KpiTile>
+            <comp:KpiTile Label="Disabled" Value="{Binding DisabledCount}"
+                          Caption="all settings switched off" IsUnavailable="{Binding HasError}" />
+        </UniformGrid>
+
+        <comp:SearchBox Grid.Row="3" Width="360" HorizontalAlignment="Left" Margin="0,0,0,10"
+                        Placeholder="Filter by name, status or GUID"
+                        Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+
+        <Grid Grid.Row="4">
             <!-- Not-loaded placeholder -->
-            <TextBlock Grid.RowSpan="2" Text="Click Refresh to load group policy objects."
+            <TextBlock Text="Click Refresh to load group policy objects."
                        Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        Visibility="{Binding ShowPlaceholder, Converter={StaticResource BoolToVisibility}}" />
 
             <!-- Error state -->
-            <TextBlock Grid.RowSpan="2" FontSize="13" TextWrapping="Wrap" MaxWidth="420"
+            <TextBlock FontSize="13" TextWrapping="Wrap" MaxWidth="420"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                       Foreground="#FCA5A5"
+                       Foreground="{DynamicResource BannerErrorBrush}"
                        Text="{Binding ErrorMessage, StringFormat='⚠ Could not load GPOs: {0}'}"
                        Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
 
             <!-- Empty state (loaded, zero rows) -->
-            <TextBlock Grid.RowSpan="2" Text="No group policy objects found. ✓"
+            <TextBlock Text="No group policy objects found. ✓"
                        Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}" />
 
-            <!-- Shared table (S14-3): sortable, counter, CSV export, copy menu -->
-            <shared:DataTable Grid.Row="0" Grid.RowSpan="2" DataContext="{Binding Table}" />
+            <!-- Shared table (S14-3): sortable, counter, copy menu; export sits in the page header.
+                 The GUID is export-only and shows as the tooltip of the name (N7). -->
+            <shared:DataTable DataContext="{Binding Table}" ShowExport="False" />
         </Grid>
     </Grid>
 </UserControl>

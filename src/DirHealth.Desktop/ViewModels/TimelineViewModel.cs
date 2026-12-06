@@ -28,9 +28,34 @@ public partial class TimelineViewModel : ListBrowserViewModel
     {
         _scanner = scanner;
         if (scanner is not null) Table.ContextProvider = scanner.GetExportContext;
+        Table.FilterDescription = () => $"last {SelectedDays} days, text='{FilterText}'";
     }
 
-    partial void OnChangesChanged(List<AdRecentChange>? value) => Table.SetRows(value ?? []);
+    partial void OnChangesChanged(List<AdRecentChange>? value)
+    {
+        Table.SetRows(value ?? []);
+        foreach (var name in new[] { nameof(ChangeCount), nameof(CreatedCount), nameof(ModifiedCount), nameof(ComputerChangeCount) })
+            OnPropertyChanged(name);
+    }
+
+    // ── R5 KPI row and filter (loaded changes only — no AD query) ────────────
+    public int ChangeCount         => Changes?.Count ?? 0;
+    public int ComputerChangeCount => Changes?.Count(c => c.ObjectType == "Computer") ?? 0;
+
+    /// <summary>Local filter over the rows (R5 SearchBox).</summary>
+    [ObservableProperty] private string _filterText = "";
+
+    partial void OnFilterTextChanged(string value) => Table.SetFilter(Matches(value));
+
+    internal static Func<AdRecentChange, bool>? Matches(string? text)
+    {
+        var t = text?.Trim() ?? "";
+        if (t.Length == 0) return null;
+        return c => c.Name.Contains(t, StringComparison.OrdinalIgnoreCase)
+                 || c.ObjectType.Contains(t, StringComparison.OrdinalIgnoreCase)
+                 || c.Action.Contains(t, StringComparison.OrdinalIgnoreCase)
+                 || c.DistinguishedName.Contains(t, StringComparison.OrdinalIgnoreCase);
+    }
 
     partial void OnSelectedDaysChanged(int value)
     {

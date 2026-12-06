@@ -26,9 +26,33 @@ public partial class DomainTrustViewModel : ListBrowserViewModel
     {
         _scanner = scanner;
         if (scanner is not null) Table.ContextProvider = scanner.GetExportContext;
+        Table.FilterDescription = () => $"text='{FilterText}'";
     }
 
-    partial void OnTrustsChanged(List<AdDomainTrust>? value) => Table.SetRows(value ?? []);
+    partial void OnTrustsChanged(List<AdDomainTrust>? value)
+    {
+        Table.SetRows(value ?? []);
+        foreach (var name in new[] { nameof(TrustCount), nameof(BidirectionalCount), nameof(ForestTrustCount), nameof(DownlevelCount) })
+            OnPropertyChanged(name);
+    }
+
+    // ── R5 KPI row and filter (loaded trusts only — no AD query) ─────────────
+    /// <summary>Downlevel (NT4) trusts: no Kerberos (see CellChips.TrustType).</summary>
+    public int DownlevelCount => Trusts?.Count(t => t.TrustType.StartsWith("Downlevel", StringComparison.OrdinalIgnoreCase)) ?? 0;
+
+    /// <summary>Local filter over the rows (R5 SearchBox).</summary>
+    [ObservableProperty] private string _filterText = "";
+
+    partial void OnFilterTextChanged(string value) => Table.SetFilter(Matches(value));
+
+    internal static Func<AdDomainTrust, bool>? Matches(string? text)
+    {
+        var t = text?.Trim() ?? "";
+        if (t.Length == 0) return null;
+        return r => r.Name.Contains(t, StringComparison.OrdinalIgnoreCase)
+                 || r.TrustType.Contains(t, StringComparison.OrdinalIgnoreCase)
+                 || r.Direction.Contains(t, StringComparison.OrdinalIgnoreCase);
+    }
 
     [RelayCommand]
     public async Task LoadAsync()
