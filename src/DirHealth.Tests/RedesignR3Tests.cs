@@ -210,8 +210,15 @@ public class RedesignR3Tests
             Assert.Equal("1 check could not run — the score may be lower.", vm.FailedChecksTitle);
             vm.ToggleFailedChecksCommand.Execute(null);
             Assert.Equal("Hide checks", vm.FailedChecksActionText);
-            Assert.Contains("DH-USR-003", vm.FailedChecksDetail);
-            Assert.Contains("LDAP timeout", vm.FailedChecksDetail);
+            Assert.True(vm.ShowFailedCheckDetails);
+            Assert.Equal("DH-USR-003", Assert.Single(vm.FailedChecks).RuleId);
+            Assert.StartsWith("They found nothing", vm.FailedChecksDetail);
+
+            vm.Findings = [F("A", FindingSeverity.High, 2), F("B", FindingSeverity.High, 1, acknowledged: true), F("C", FindingSeverity.Low, 1)];
+            Assert.Equal(["Critical", "High", "Medium", "Low"], vm.SeverityTiles.Select(t => t.Severity));
+            Assert.Equal([0, 1, 0, 1], vm.SeverityTiles.Select(t => t.Count));   // open findings only
+            Assert.Equal("High findings", vm.SeverityTiles[1].AccessibleName);
+            Assert.Equal(Tone.Critical, vm.SeverityTiles[0].Accent);
 
             Assert.Equal("Details", vm.DiffActionText);
             vm.ToggleDiffCommand.Execute(null);
@@ -230,7 +237,7 @@ public class RedesignR3Tests
     public void Exports_InOneSplitButton_AllFourReachable()
     {
         var xaml = ViewXaml();
-        Assert.Single(Regex.Matches(xaml, @"<comp:SplitButton\b"));
+        Assert.Single(Regex.Matches(xaml, @"<comp:SplitButton\s"));
         Assert.Contains(@"Command=""{Binding ExportFullReportCommand}""", xaml);
         foreach (var cmd in new[] { "ExportFullReportCommand", "ExportWorklistCommand", "ExportWorkbookCommand", "ExportScanJsonCommand" })
             Assert.Matches($@"<MenuItem [^>]*Command=""\{{Binding {cmd}\}}""", xaml);

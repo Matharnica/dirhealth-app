@@ -40,10 +40,10 @@ public partial class DashboardViewModel : BaseViewModel
     private string _lastScanTime = "Never";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SortedFindings), nameof(CriticalCount), nameof(HighCount), nameof(MediumCount), nameof(LowCount),
-                              nameof(FixFirst), nameof(DiffRows))]
+                              nameof(FixFirst), nameof(DiffRows), nameof(DiffNew), nameof(DiffChanged), nameof(DiffResolved), nameof(SeverityTiles))]
     private List<AdFinding> _findings = [];
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DiffRows), nameof(DiffSummary), nameof(DiffScoreText))]
+    [NotifyPropertyChangedFor(nameof(DiffRows), nameof(DiffNew), nameof(DiffChanged), nameof(DiffResolved), nameof(DiffSummary), nameof(DiffScoreText))]
     private ScanDiff? _lastDiff;
     [ObservableProperty] private bool _hasDiff;
 
@@ -206,7 +206,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     // Failed checks: one banner (Kind = Failed), the per-check lines on demand
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FailedChecksDetail), nameof(FailedChecksActionText))]
+    [NotifyPropertyChangedFor(nameof(FailedChecksActionText))]
     private bool _showFailedCheckDetails;
 
     public string FailedChecksTitle => FailedTitleFor(FailedChecks.Count);
@@ -214,10 +214,19 @@ public partial class DashboardViewModel : BaseViewModel
     public static string FailedTitleFor(int failed) => failed == 0 ? ""
         : $"{failed} check{(failed == 1 ? "" : "s")} could not run — the score may be lower.";
 
-    /// <summary>Collapsed: one sentence why. Expanded: one line per failed check with its reason.</summary>
-    public string FailedChecksDetail => ShowFailedCheckDetails
-        ? string.Join("\n", FailedChecks.Select(c => $"{c.RuleId}  {ScanDiffCalculator.ReadableCategory(c.Category)}: {c.Reason}"))
-        : "They found nothing because they did not look, so their issues are missing from the findings.";
+    /// <summary>Why it matters, in one sentence; "Show checks" lists <see cref="FailedChecks"/> with their reasons below.</summary>
+    public string FailedChecksDetail => HasFailedChecks
+        ? "They found nothing because they did not look, so their issues are missing from the findings."
+        : "";
+
+    /// <summary>The four severity tiles (K2, N4): open findings per severity, Critical first.</summary>
+    public List<SeverityTileItem> SeverityTiles =>
+    [
+        new("Critical", CriticalCount, Tone.Critical, "Open findings rated Critical — fix these first. Click to list only these."),
+        new("High",     HighCount,     Tone.High,     "Open findings rated High. Click to list only these."),
+        new("Medium",   MediumCount,   Tone.Medium,   "Open findings rated Medium. Click to list only these."),
+        new("Low",      LowCount,      Tone.Low,      "Open findings rated Low — hygiene topics. Click to list only these."),
+    ];
 
     public string FailedChecksActionText => ShowFailedCheckDetails ? "Hide checks" : "Show checks";
 
@@ -249,6 +258,11 @@ public partial class DashboardViewModel : BaseViewModel
             .. diff.ResolvedFindings.Select(f => new DiffRow("Resolved", Tone.Ok, f.Title, "", Tone.Neutral, null)),
         ];
     }
+
+    /// <summary>The three groups of the diff card (M12: New · Changed · Resolved).</summary>
+    public List<DiffRow> DiffNew      => DiffRows.Where(r => r.Kind == "New").ToList();
+    public List<DiffRow> DiffChanged  => DiffRows.Where(r => r.Kind == "Changed").ToList();
+    public List<DiffRow> DiffResolved => DiffRows.Where(r => r.Kind == "Resolved").ToList();
 
     /// <summary>The diff card shows one summary line; the rows open on demand (design review §3.3).</summary>
     [ObservableProperty]
@@ -302,6 +316,7 @@ public partial class DashboardViewModel : BaseViewModel
         OnPropertyChanged(nameof(MediumCount));
         OnPropertyChanged(nameof(LowCount));
         OnPropertyChanged(nameof(FixFirst));
+        OnPropertyChanged(nameof(SeverityTiles));
         if (_totals is null || _cachedFormulaVersion != ScoreModel.FormulaVersion)
         {
             ScoreResult = null;   // old cache: keep its stored number, say so
@@ -626,6 +641,13 @@ public record FixFirstRow(AdFinding Finding, int Points)
         ? $"{Finding.Title}\n\nFixing it gives back about {Points} point{(Points == 1 ? "" : "s")} of the health score."
         : Finding.IsAcknowledged ? $"{Finding.Title}\n\nAll objects are covered by exceptions."
         : Finding.Title;
+}
+
+/// <summary>One severity tile on the dashboard (R3): label, open findings, accent; a click filters Findings.</summary>
+public record SeverityTileItem(string Severity, int Count, Tone Accent, string ToolTip)
+{
+    /// <summary>Accessible name, also how the layout guard finds the tile.</summary>
+    public string AccessibleName => $"{Severity} findings";
 }
 
 /// <summary>One line of "Changes since last scan" (R3, M12): badge, title, optional delta chip; it opens

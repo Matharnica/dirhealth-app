@@ -52,6 +52,32 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+
+        <!-- One row of "Changes since last scan" (M12): badge, title (wraps), delta chip; opens the
+             finding when it is still in the current scan -->
+        <DataTemplate x:Key="DiffRowTemplate">
+            <Button Style="{StaticResource DashRow}" Padding="6,4"
+                    Command="{Binding DataContext.OpenFindingCommand,
+                              RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding Finding}"
+                    IsEnabled="{Binding CanOpen, Mode=OneWay}"
+                    AutomationProperties.Name="{Binding Title, Mode=OneWay}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <comp:StatusChip Text="{Binding Kind, Mode=OneWay}" Kind="{Binding KindTone, Mode=OneWay}"
+                                     HorizontalAlignment="Left" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Text="{Binding Title, Mode=OneWay}" Style="{StaticResource TextBody}"
+                               TextWrapping="Wrap" Margin="8,1,8,0" />
+                    <comp:StatusChip Grid.Column="2" Text="{Binding DeltaText, Mode=OneWay}" Kind="{Binding DeltaTone, Mode=OneWay}"
+                                     VerticalAlignment="Top"
+                                     Visibility="{Binding HasDelta, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid Margin="24,16,24,16">
@@ -117,6 +143,20 @@
                          ActionContent="{Binding FailedChecksActionText, Mode=OneWay}"
                          ActionCommand="{Binding ToggleFailedChecksCommand}"
                          Visibility="{Binding HasFailedChecks, Converter={StaticResource BoolToVisibility}}" />
+            <!-- "Show checks": one row per failed check — rule id, check, reason (S16-4) -->
+            <Border x:Name="FailedChecksList" Background="{DynamicResource BannerFailedBackgroundBrush}"
+                    CornerRadius="{DynamicResource RadiusControl}" Padding="38,8,12,8" Margin="0,-8,0,12"
+                    Visibility="{Binding ShowFailedCheckDetails, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl ItemsSource="{Binding FailedChecks, Mode=OneWay}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource TextBody}" TextWrapping="Wrap" Margin="0,1">
+                                <Run Text="{Binding RuleId, Mode=OneWay}" FontFamily="{StaticResource FontFamilyMono}" /><Run Text="  " /><Run Text="{Binding Category, Mode=OneWay, Converter={StaticResource ReadableCategory}}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Reason, Mode=OneWay}" />
+                            </TextBlock>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
         </StackPanel>
 
         <!-- ── Score | severity tiles + Fix first ── -->
@@ -139,10 +179,10 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Grid x:Name="ScoreRing" Width="108" Height="108"
+                                <Grid x:Name="ScoreRing" Width="100" Height="100"
                                       ToolTip="Health score 0–100, higher is better. Each finding deducts 2.5 × its rule weight × how widespread it is. 80 and above = Good, 60 and above = Fair, below 60 = Poor.">
-                                    <Ellipse StrokeThickness="9" Stroke="{DynamicResource BorderBrush}" />
-                                    <Path x:Name="ScoreArc" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                    <Ellipse StrokeThickness="8" Stroke="{DynamicResource BorderBrush}" />
+                                    <Path x:Name="ScoreArc" StrokeThickness="8" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
                                         <Path.Style>
                                             <Style TargetType="Path">
                                                 <Setter Property="Stroke" Value="{DynamicResource TextMutedBrush}" />
@@ -163,7 +203,7 @@
                                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <TextBlock x:Name="ScoreValue" Text="{Binding ScoreValueText, Mode=OneWay}"
                                                    Style="{StaticResource TextDisplay}" HorizontalAlignment="Center"
-                                                   LineHeight="46" LineStackingStrategy="BlockLineHeight" />
+                                                   LineHeight="44" LineStackingStrategy="BlockLineHeight" />
                                         <TextBlock Text="of 100" Style="{StaticResource TextCaption}" HorizontalAlignment="Center" />
                                     </StackPanel>
                                 </Grid>
@@ -200,7 +240,7 @@
                             </Grid>
 
                             <!-- ADR 0002: the upper bound in one sentence, explained in the tooltip -->
-                            <TextBlock x:Name="MayBeLower" Text="{Binding ScoreMayBeLowerText, Mode=OneWay}" TextWrapping="Wrap" Margin="0,10,0,0"
+                            <TextBlock x:Name="MayBeLower" Text="{Binding ScoreMayBeLowerText, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
                                        Style="{StaticResource TextCaption}" Foreground="{DynamicResource StateFailedBrush}"
                                        ToolTip="{Binding UpperBoundExplanation, Mode=OneWay}"
                                        Visibility="{Binding ScoreMayBeLowerText, Converter={StaticResource StringToVisibility}}" />
@@ -225,7 +265,7 @@
                             Visibility="{Binding ScoreHistory.Count, Converter={StaticResource NonZeroToVisibility}, Mode=OneWay}">
                         <StackPanel>
                             <TextBlock Text="SCORE TREND" Style="{StaticResource TextOverline}" Margin="0,0,0,6" />
-                            <Canvas x:Name="TrendChart" Height="56"
+                            <Canvas x:Name="TrendChart" Height="48"
                                     SizeChanged="TrendChart_SizeChanged" AutomationProperties.Name="Score trend" />
                             <Grid Margin="0,4,0,0">
                                 <TextBlock x:Name="TrendFrom" Style="{StaticResource TextCaption}" Foreground="{DynamicResource TextMutedBrush}" />
@@ -246,32 +286,27 @@
 
                 <!-- K2/N4: four severity tiles in a fixed row (never in a scroll area); a click opens
                      Findings filtered to that severity. Counts = findings with open objects. -->
-                <UniformGrid Grid.Row="0" Rows="1" Columns="4" Margin="0,0,0,12">
-                    <Button Style="{StaticResource TileButton}" Margin="0,0,10,0"
-                            Command="{Binding OpenSeverityCommand}" CommandParameter="Critical"
-                            AutomationProperties.Name="Critical findings"
-                            ToolTip="Open findings rated Critical — fix these first. Click to list only these.">
-                        <comp:KpiTile Label="Critical" Value="{Binding CriticalCount, Mode=OneWay}" Caption="open findings" Accent="Critical" />
-                    </Button>
-                    <Button Style="{StaticResource TileButton}" Margin="0,0,10,0"
-                            Command="{Binding OpenSeverityCommand}" CommandParameter="High"
-                            AutomationProperties.Name="High findings"
-                            ToolTip="Open findings rated High. Click to list only these.">
-                        <comp:KpiTile Label="High" Value="{Binding HighCount, Mode=OneWay}" Caption="open findings" Accent="High" />
-                    </Button>
-                    <Button Style="{StaticResource TileButton}" Margin="0,0,10,0"
-                            Command="{Binding OpenSeverityCommand}" CommandParameter="Medium"
-                            AutomationProperties.Name="Medium findings"
-                            ToolTip="Open findings rated Medium. Click to list only these.">
-                        <comp:KpiTile Label="Medium" Value="{Binding MediumCount, Mode=OneWay}" Caption="open findings" Accent="Medium" />
-                    </Button>
-                    <Button Style="{StaticResource TileButton}"
-                            Command="{Binding OpenSeverityCommand}" CommandParameter="Low"
-                            AutomationProperties.Name="Low findings"
-                            ToolTip="Open findings rated Low — hygiene topics. Click to list only these.">
-                        <comp:KpiTile Label="Low" Value="{Binding LowCount, Mode=OneWay}" Caption="open findings" Accent="Low" />
-                    </Button>
-                </UniformGrid>
+                <ItemsControl x:Name="SeverityTiles" Grid.Row="0" Margin="0,0,-10,12" Focusable="False"
+                              ItemsSource="{Binding SeverityTiles, Mode=OneWay}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" Columns="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource TileButton}" Margin="0,0,10,0"
+                                    Command="{Binding DataContext.OpenSeverityCommand,
+                                              RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding Severity}"
+                                    AutomationProperties.Name="{Binding AccessibleName, Mode=OneWay}"
+                                    ToolTip="{Binding ToolTip, Mode=OneWay}">
+                                <comp:KpiTile Label="{Binding Severity, Mode=OneWay}" Value="{Binding Count, Mode=OneWay}"
+                                              Caption="open findings" Accent="{Binding Accent, Mode=OneWay}" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <!-- Fix first: largest score gain first; the whole list scrolls inside the card -->
                 <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12,10">
@@ -427,33 +462,21 @@
                 <ScrollViewer Grid.Row="1" MaxHeight="120" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Focusable="False"
                               Visibility="{Binding ShowDiffDetails, Converter={StaticResource BoolToVisibility}}">
-                    <ItemsControl ItemsSource="{Binding DiffRows, Mode=OneWay}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Style="{StaticResource DashRow}" Padding="6,4"
-                                        Command="{Binding DataContext.OpenFindingCommand,
-                                                  RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        CommandParameter="{Binding Finding}"
-                                        IsEnabled="{Binding CanOpen, Mode=OneWay}"
-                                        AutomationProperties.Name="{Binding Title, Mode=OneWay}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="80" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <comp:StatusChip Text="{Binding Kind, Mode=OneWay}" Kind="{Binding KindTone, Mode=OneWay}"
-                                                         HorizontalAlignment="Left" VerticalAlignment="Top" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Title, Mode=OneWay}" Style="{StaticResource TextBody}"
-                                                   TextWrapping="Wrap" Margin="8,1,8,0" />
-                                        <comp:StatusChip Grid.Column="2" Text="{Binding DeltaText, Mode=OneWay}" Kind="{Binding DeltaTone, Mode=OneWay}"
-                                                         VerticalAlignment="Top"
-                                                         Visibility="{Binding HasDelta, Converter={StaticResource BoolToVisibility}}" />
-                                    </Grid>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <!-- three groups, each with its count; an empty group is hidden -->
+                    <StackPanel>
+                        <TextBlock Text="{Binding DiffNew.Count, Mode=OneWay, StringFormat='NEW ({0})'}" Style="{StaticResource TextOverline}"
+                                   Margin="6,2,0,2" Visibility="{Binding DiffNew.Count, Mode=OneWay, Converter={StaticResource NonZeroToVisibility}}" />
+                        <ItemsControl x:Name="DiffNewList" ItemsSource="{Binding DiffNew, Mode=OneWay}" Focusable="False"
+                                      ItemTemplate="{StaticResource DiffRowTemplate}" />
+                        <TextBlock Text="{Binding DiffChanged.Count, Mode=OneWay, StringFormat='CHANGED ({0})'}" Style="{StaticResource TextOverline}"
+                                   Margin="6,6,0,2" Visibility="{Binding DiffChanged.Count, Mode=OneWay, Converter={StaticResource NonZeroToVisibility}}" />
+                        <ItemsControl x:Name="DiffChangedList" ItemsSource="{Binding DiffChanged, Mode=OneWay}" Focusable="False"
+                                      ItemTemplate="{StaticResource DiffRowTemplate}" />
+                        <TextBlock Text="{Binding DiffResolved.Count, Mode=OneWay, StringFormat='RESOLVED ({0})'}" Style="{StaticResource TextOverline}"
+                                   Margin="6,6,0,2" Visibility="{Binding DiffResolved.Count, Mode=OneWay, Converter={StaticResource NonZeroToVisibility}}" />
+                        <ItemsControl x:Name="DiffResolvedList" ItemsSource="{Binding DiffResolved, Mode=OneWay}" Focusable="False"
+                                      ItemTemplate="{StaticResource DiffRowTemplate}" />
+                    </StackPanel>
                 </ScrollViewer>
             </Grid>
         </Border>
