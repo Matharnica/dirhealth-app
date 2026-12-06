@@ -22,7 +22,7 @@
                     IsEnabled="{Binding HasAnyRows, Mode=OneWay}"
                     AutomationProperties.Name="Export table">
                 <Button.ContextMenu>
-                    <ContextMenu>
+                    <ContextMenu Style="{DynamicResource DarkContextMenu}">
                         <MenuItem Header="{Binding ExportFilteredLabel, Mode=OneWay}" Command="{Binding ExportFilteredCommand}" />
                         <MenuItem Header="{Binding ExportAllLabel, Mode=OneWay}"      Command="{Binding ExportAllCommand}" />
                         <Separator />
@@ -46,7 +46,8 @@
                   MouseDoubleClick="Grid_MouseDoubleClick"
                   PreviewKeyDown="Grid_PreviewKeyDown">
             <DataGrid.ContextMenu>
-                <ContextMenu>
+                <!-- R5: every table menu is dark (copy menu, export menu, column chooser) -->
+                <ContextMenu Style="{DynamicResource DarkContextMenu}">
                     <MenuItem Header="Copy DN"             Command="{Binding CopyDnCommand}"
                               Visibility="{Binding CanCopyDn, Converter={StaticResource BoolToVisibility}}" />
                     <MenuItem Header="Copy SID"            Command="{Binding CopySidCommand}"

@@ -1,62 +1,148 @@
 <UserControl x:Class="DirHealth.Desktop.Views.UserBrowser.UserBrowserView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="clr-namespace:DirHealth.Desktop.Components"
              xmlns:shared="clr-namespace:DirHealth.Desktop.Views.Shared"
              xmlns:detail="clr-namespace:DirHealth.Desktop.Views.UserDetail">
+    <!-- R5: page anatomy of the redesign (DcInventory pilot) — PageHeader with Refresh + one export
+         split button → KPI row → filter → table; the user detail stays on the right. -->
+    <UserControl.Resources>
+        <Style x:Key="HiddenWhileDetailOpen" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowDetail}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- While the detail is open the list column is narrow: Refresh shrinks to its icon so the
+             page title keeps its width (the tooltip and the accessible name still say "Refresh") -->
+        <Style x:Key="RefreshButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="Content" Value="↻  Refresh" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowDetail}" Value="True">
+                    <Setter Property="Content" Value="↻" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MinWidth="420" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <!-- User table (S14-1) -->
-        <Border Grid.Column="0"
-                Background="{DynamicResource SurfaceBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,1,0"
-                Padding="16,20,16,16">
+        <!-- User list (S14-1). Divider only while the detail is open. -->
+        <Border Grid.Column="0" Padding="24,20,16,16" BorderBrush="{DynamicResource BorderBrush}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ShowDetail}" Value="True">
+                            <Setter Property="BorderThickness" Value="0,0,1,0" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" Text="Users" FontSize="22" FontWeight="Bold"
-                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                <!-- S14-4: ADRecon-style export with opt-in personal columns -->
-                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}"
-                        Content="Export users…" Padding="12,4" FontSize="12" VerticalAlignment="Center"
-                        Click="ExportUsers_Click" IsEnabled="{Binding Table.HasAnyRows, Mode=OneWay}"
-                        AutomationProperties.Name="Export users with all attributes" />
-            </DockPanel>
-            <Grid Grid.Row="1" Margin="0,0,0,8">
+
+            <comp:PageHeader Grid.Row="0" Title="Users"
+                             Subtitle="User accounts of this domain — select a row for details"
+                             Meta="{Binding DataState}">
+                <comp:PageHeader.Actions>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource RefreshButton}" Command="{Binding RefreshCommand}"
+                                IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBool}}"
+                                ToolTip="Read the user accounts again from Active Directory"
+                                AutomationProperties.Name="Refresh users" />
+                        <!-- One export (design review M2): quick CSV of the filtered rows; the menu holds
+                             every format and the ADRecon-style export with opt-in columns (S14-4) -->
+                        <comp:SplitButton x:Name="ExportButton" Margin="8,0,0,0" Content="Export CSV"
+                                          DropDownLabel="More export formats"
+                                          Command="{Binding Table.ExportFilteredCommand}"
+                                          ToolTip="{Binding Table.ExportFilteredLabel}">
+                            <comp:SplitButton.ContextMenu>
+                                <ContextMenu Style="{DynamicResource DarkContextMenu}">
+                                    <MenuItem Header="{Binding Table.ExportFilteredLabel, Mode=OneWay}" Command="{Binding Table.ExportFilteredCommand}" />
+                                    <MenuItem Header="{Binding Table.ExportAllLabel, Mode=OneWay}"      Command="{Binding Table.ExportAllCommand}" />
+                                    <Separator />
+                                    <MenuItem Header="{Binding Table.ExportXlsxFilteredLabel, Mode=OneWay}" Command="{Binding Table.ExportXlsxFilteredCommand}" />
+                                    <MenuItem Header="{Binding Table.ExportXlsxAllLabel, Mode=OneWay}"      Command="{Binding Table.ExportXlsxAllCommand}" />
+                                    <Separator />
+                                    <MenuItem Header="All attributes (CSV)…" Click="ExportUsers_Click"
+                                              IsEnabled="{Binding Table.HasAnyRows, Mode=OneWay}"
+                                              AutomationProperties.Name="Export users with all attributes" />
+                                    <Separator />
+                                    <MenuItem Header="Visible columns only" IsCheckable="True" StaysOpenOnClick="True"
+                                              IsChecked="{Binding Table.ExportVisibleOnly}" />
+                                </ContextMenu>
+                            </comp:SplitButton.ContextMenu>
+                        </comp:SplitButton>
+                    </StackPanel>
+                </comp:PageHeader.Actions>
+            </comp:PageHeader>
+
+            <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2" Margin="0,0,0,8"
+                         Background="Transparent" Foreground="{StaticResource AccentBrush}" BorderThickness="0"
+                         Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
+
+            <!-- KPI row (loaded rows only); hidden while the detail is open — the list needs the room -->
+            <UniformGrid Grid.Row="2" Rows="1" Margin="0,0,0,16" Style="{StaticResource HiddenWhileDetailOpen}">
+                <comp:KpiTile Margin="0,0,12,0" Label="Users" Value="{Binding UserCount}"
+                              Caption="{Binding EnabledCount, StringFormat='{}{0} enabled'}" IsUnavailable="{Binding HasError}" />
+                <comp:KpiTile Margin="0,0,12,0" Label="Disabled" Value="{Binding DisabledCount}"
+                              Caption="accounts switched off" IsUnavailable="{Binding HasError}" />
+                <comp:KpiTile Margin="0,0,12,0" Label="Password never expires" Value="{Binding PasswordNeverExpiresCount}"
+                              Caption="no forced rotation" IsUnavailable="{Binding HasError}">
+                    <comp:KpiTile.Style>
+                        <Style TargetType="comp:KpiTile" BasedOn="{StaticResource {x:Type comp:KpiTile}}">
+                            <Setter Property="Accent" Value="Warn" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding PasswordNeverExpiresCount}" Value="0">
+                                    <Setter Property="Accent" Value="Neutral" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </comp:KpiTile.Style>
+                </comp:KpiTile>
+                <comp:KpiTile Label="Inactive &gt; 90 d" Value="{Binding InactiveCount}"
+                              Caption="or never logged on" IsUnavailable="{Binding HasError}">
+                    <comp:KpiTile.Style>
+                        <Style TargetType="comp:KpiTile" BasedOn="{StaticResource {x:Type comp:KpiTile}}">
+                            <Setter Property="Accent" Value="Warn" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding InactiveCount}" Value="0">
+                                    <Setter Property="Accent" Value="Neutral" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </comp:KpiTile.Style>
+                </comp:KpiTile>
+            </UniformGrid>
+
+            <Grid Grid.Row="3" Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" MaxWidth="420" />
                     <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBox Grid.Column="0" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
-                         Background="{DynamicResource InputBackgroundBrush}"
-                         Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="{DynamicResource InputBorderBrush}"
-                         Padding="8,6" Margin="0,0,8,0"
-                         AutomationProperties.Name="Filter users" />
+                <comp:SearchBox Grid.Column="0" Margin="0,0,8,0"
+                                Placeholder="Filter by name, sAMAccountName or email"
+                                Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
                 <ComboBox Grid.Column="1" ItemsSource="{Binding UserFilterOptions}"
                           SelectedItem="{Binding UserFilter}"
-                          Background="{DynamicResource InputBackgroundBrush}"
-                          Foreground="{DynamicResource TextPrimaryBrush}"
-                          BorderBrush="{DynamicResource InputBorderBrush}">
-                    <ComboBox.Resources>
-                        <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}"     Color="#1E293B" />
-                        <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#F1F5F9" />
-                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"  Color="{StaticResource AccentColor}" />
-                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="White" />
-                    </ComboBox.Resources>
-                </ComboBox>
+                          AutomationProperties.Name="Account status" />
             </Grid>
+
             <!-- S15-6: local quick filters (narrow the loaded list, no new query) -->
-            <WrapPanel Grid.Row="2" Margin="0,0,0,6">
+            <WrapPanel Grid.Row="4" Margin="0,0,0,6">
                 <TextBlock Text="Show only:" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,6"
                            Foreground="{DynamicResource TextSecondaryBrush}" />
                 <ToggleButton Style="{StaticResource FilterChip}" Content="Disabled"               IsChecked="{Binding ChipDisabled}" />
@@ -66,10 +152,10 @@
                 <ToggleButton Style="{StaticResource FilterChip}" Content="Inactive &gt; 90 d"     IsChecked="{Binding ChipInactive}"
                               ToolTip="No replicated logon in 90 days (±14 d), or never logged on" />
             </WrapPanel>
-            <ProgressBar Grid.Row="3" Height="2" IsIndeterminate="True" Margin="0,0,0,4" VerticalAlignment="Top"
-                         Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
-            <Grid Grid.Row="3">
-                <shared:DataTable x:Name="UserTable" DataContext="{Binding Table}" />
+
+            <Grid Grid.Row="5">
+                <!-- Export sits in the page header -->
+                <shared:DataTable x:Name="UserTable" DataContext="{Binding Table}" ShowExport="False" />
                 <!-- Shared empty / error state (S12-1) -->
                 <shared:ListStateOverlay />
             </Grid>

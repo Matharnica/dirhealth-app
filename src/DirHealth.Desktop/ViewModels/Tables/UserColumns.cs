@@ -1,6 +1,7 @@
 using DirHealth.Desktop.Core.AD;
 using DirHealth.Desktop.Core.AD.Models;
 using DirHealth.Desktop.Core.Export;
+using static DirHealth.Desktop.ViewModels.Tables.ChipColumns;
 
 namespace DirHealth.Desktop.ViewModels.Tables;
 
@@ -16,12 +17,15 @@ public static class UserColumns
         new("Display Name",       u => u.DisplayName,         nameof(AdUser.DisplayName)),
         new("sAMAccountName",     u => u.SamAccountName,      nameof(AdUser.SamAccountName), monospace: true),
         new("Email",              u => u.Email,               nameof(AdUser.Email)),
-        new("Enabled",            u => u.IsEnabled,           nameof(AdUser.IsEnabled), yesNo: true),
+        Chip(new TableColumn<AdUser>("Enabled", u => u.IsEnabled, nameof(AdUser.IsEnabled), yesNo: true),
+             u => CellChips.Enabled(u.IsEnabled)),
         new(LastLogonHeader,      u => u.LastLogon,           nameof(AdUser.LastLogon), "yyyy-MM-dd", monospace: true),
         new("Password Last Set",  u => u.PasswordLastSet,     nameof(AdUser.PasswordLastSet), "yyyy-MM-dd", monospace: true),
-        new("Password Expires In (d)", u => u.DaysUntilPasswordExpiry, nameof(AdUser.DaysUntilPasswordExpiry)),
+        Chip(new TableColumn<AdUser>("Password Expires In (d)", u => u.DaysUntilPasswordExpiry, nameof(AdUser.DaysUntilPasswordExpiry)),
+             u => CellChips.ExpiredOnly(u.DaysUntilPasswordExpiry)),
         // Review 2026-11-16 H2: an empty "Expires In" cell is either "no expiry date" or "not readable" — say which.
-        new("Password Expiry",    u => u.PasswordExpiryStatus, nameof(AdUser.PasswordExpiryStatus)),
+        Chip(new TableColumn<AdUser>("Password Expiry", u => u.PasswordExpiryStatus, nameof(AdUser.PasswordExpiryStatus)),
+             CellChips.ExpiryStatus),
         new("OU",                 u => u.Ou,                  nameof(AdUser.Ou)),
     ];
 

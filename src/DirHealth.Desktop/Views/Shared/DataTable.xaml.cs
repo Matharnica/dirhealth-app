@@ -4,12 +4,14 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using DirHealth.Desktop.Components;
 using DirHealth.Desktop.Core.Export;
 using DirHealth.Desktop.ViewModels.Tables;
 
 namespace DirHealth.Desktop.Views.Shared;
 
-/// <summary>Shared sortable table with counter, export menu and copy menu (S14-1).</summary>
+/// <summary>Shared sortable table with counter, export menu and copy menu (S14-1); status columns as
+/// chips and dark menus (R5).</summary>
 public partial class DataTable : UserControl
 {
     private static readonly FontFamily Mono = new("Consolas");
@@ -66,6 +68,12 @@ public partial class DataTable : UserControl
             if (c.YesNo)                    binding.Converter    = YesNo;
             else if (c.StringFormat is { } f) binding.StringFormat = "{0:" + f + "}";
 
+            if (ChipColumns.IsChipColumn(c))
+            {
+                TableGrid.Columns.Add(ChipColumn(c, binding, i == visible.Count - 1));
+                continue;
+            }
+
             var col = new DataGridTextColumn
             {
                 Header         = c.Header,
@@ -94,6 +102,58 @@ public partial class DataTable : UserControl
         }
     }
 
+    // ── R5: status columns show a StatusChip (design review M5) ─────────────
+    // Cell = the plain text (same binding/format as a text column) and a chip on top of it; the
+    // converter shows exactly one of them per row. Sorting and copy stay on the plain value.
+    private static DataGridTemplateColumn ChipColumn(ITableColumn c, Binding plain, bool last)
+    {
+        var text = new FrameworkElementFactory(typeof(TextBlock));
+        text.SetBinding(TextBlock.TextProperty, plain);
+        text.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        text.SetBinding(VisibilityProperty, new Binding { Mode = BindingMode.OneWay, Converter = new ChipPartConverter(c, ChipPart.PlainVisibility) });
+        if (c.Monospace) text.SetValue(TextBlock.FontFamilyProperty, Mono);
+
+        var chip = new FrameworkElementFactory(typeof(StatusChip));
+        chip.SetBinding(StatusChip.TextProperty, new Binding { Mode = BindingMode.OneWay, Converter = new ChipPartConverter(c, ChipPart.Text) });
+        chip.SetBinding(StatusChip.KindProperty, new Binding { Mode = BindingMode.OneWay, Converter = new ChipPartConverter(c, ChipPart.Kind) });
+        chip.SetBinding(VisibilityProperty,      new Binding { Mode = BindingMode.OneWay, Converter = new ChipPartConverter(c, ChipPart.ChipVisibility) });
+
+        var cell = new FrameworkElementFactory(typeof(Grid));
+        cell.AppendChild(text);
+        cell.AppendChild(chip);
+        return new DataGridTemplateColumn
+        {
+            Header                  = c.Header,
+            SortMemberPath          = c.BindingPath,
+            CanUserSort             = true,
+            ClipboardContentBinding = plain,
+            CellTemplate            = new DataTemplate { VisualTree = cell },
+            Width                   = c.Width > 0 ? new DataGridLength(c.Width)
+                                    : last ? new DataGridLength(1, DataGridLengthUnitType.Star)
+                                    : DataGridLength.Auto,
+            MinWidth                = 60,
+        };
+    }
+
+    private enum ChipPart { Text, Kind, ChipVisibility, PlainVisibility }
+
+    private sealed class ChipPartConverter(ITableColumn column, ChipPart part) : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+        {
+            var chip = ChipColumns.For(column, value);
+            return part switch
+            {
+                ChipPart.Text            => chip?.Text ?? "",
+                ChipPart.Kind            => chip?.Kind ?? Tone.Neutral,
+                ChipPart.ChipVisibility  => chip is null ? Visibility.Collapsed : Visibility.Visible,
+                _                        => chip is null ? Visibility.Visible : Visibility.Collapsed,
+            };
+        }
+        public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+            Binding.DoNothing;
+    }
+
     // ── S20-1: right-click on a column header shows/hides columns ────────────
     private void ApplyColumnVisibility()
     {
@@ -106,6 +166,7 @@ public partial class DataTable : UserControl
     {
         if (TryFindResource("DataTableHeader") is not Style baseStyle) return;
         var menu = new ContextMenu();
+        menu.SetResourceReference(StyleProperty, "DarkContextMenu");   // R5: dark like every other menu
         menu.Opened += (_, _) => FillHeaderMenu(menu);
         var style = new Style(typeof(DataGridColumnHeader), baseStyle);
         style.Setters.Add(new Setter(ContextMenuProperty, menu));
