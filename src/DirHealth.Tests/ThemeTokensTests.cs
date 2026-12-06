@@ -15,9 +15,10 @@ namespace DirHealth.Tests;
 /// DynamicResource from the shared resources; the central tokens and the implicit base-control
 /// styles resolve.
 /// What it does NOT check: how the controls look (UiPreviewTests gallery), Light.xaml (parked),
-/// DynamicResource propagation into already-built elements (WPF's own mechanism), and the views —
-/// they still hold a few StaticResource references to theme brushes (LoginWindow); those move with
-/// the view stories R2–R7.
+/// DynamicResource propagation into already-built elements (WPF's own mechanism), and C# code that
+/// reads theme brushes (FindResource in code-behind is a lookup at call time, not a XAML reference).
+/// Since the view stories R2–R7 the DynamicResource rule covers every XAML file of the app, the views
+/// included — there is no exception list (wave 2 integration: LoginWindow was the last one).
 /// </summary>
 [Collection(WpfUiCollection.Name)]
 public class ThemeTokensTests
@@ -93,19 +94,32 @@ public class ThemeTokensTests
     private static List<string> Sources(IEnumerable<ResourceDictionary> dicts) =>
         dicts.Select(d => d.Source?.OriginalString ?? "(inline)").ToList();
 
-    // Theme colours are DynamicResource everywhere in the shared resources: ThemeManager swaps the
-    // theme dictionary, and a StaticResource would keep the old instance (advisor B).
+    // Theme colours are DynamicResource everywhere — shared resources and views: ThemeManager swaps
+    // the theme dictionary, and a StaticResource would keep the old instance (advisor B). No exception
+    // list: the last view exception (LoginWindow) went with R7.
     [Fact]
-    public void SharedResources_ReferenceThemeColours_OnlyDynamically()
+    public void AllXaml_ReferencesThemeColours_OnlyDynamically()
     {
         var themeKeys = Keys(Path.Combine(ResourcesDir(), "Themes", "Dark.xaml"));
         Assert.Contains("BackgroundBrush", themeKeys);   // the parse found the keys
         var hits = new List<string>();
-        var files = new[] { "Styles.xaml", "Tokens.xaml", "Strings.xaml", "Icons.xaml" }.Concat(ComponentFiles()).ToList();
-        Assert.True(files.Count >= 10, string.Join(", ", files));   // denominator: the six R1b components are included
-        foreach (var file in files)
+        var app = Path.GetDirectoryName(ResourcesDir())!;
+        var shared = new[] { "Styles.xaml", "Tokens.xaml", "Strings.xaml", "Icons.xaml" }.Concat(ComponentFiles())
+            .Select(f => Path.Combine(ResourcesDir(), f));
+        // every other XAML file of the app except the theme dictionaries themselves (they define the keys)
+        var views = Directory.GetFiles(app, "*.xaml", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
+                     && !f.Contains($"{Path.DirectorySeparatorChar}Resources{Path.DirectorySeparatorChar}"));
+        var files = shared.Concat(views).ToList();
+        // denominator: shared resources + six components + the views (LoginWindow, MainWindow included)
+        Assert.True(files.Count >= 30, $"{files.Count} files");
+        Assert.Contains(files, f => f.EndsWith("LoginWindow.xaml", StringComparison.Ordinal));
+        Assert.Contains(files, f => f.EndsWith("MainWindow.xaml", StringComparison.Ordinal));
+        foreach (var path in files)
         {
-            var lines = File.ReadAllLines(Path.Combine(ResourcesDir(), file));
+            var file  = Path.GetRelativePath(app, path);
+            var lines = File.ReadAllLines(path);
             for (var i = 0; i < lines.Length; i++)
                 foreach (Match m in Regex.Matches(lines[i], @"\{StaticResource\s+(\w+)\}|<StaticResource\s+ResourceKey=""(\w+)"""))
                 {

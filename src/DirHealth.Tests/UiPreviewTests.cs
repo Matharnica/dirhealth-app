@@ -52,6 +52,10 @@ public partial class UiPreviewTests(ITestOutputHelper output)
 {
     private static readonly (int W, int H)[] Sizes = [(1280, 800), (1100, 700)];
 
+    // Wave 2: the window minimum (900×600) is rendered as a preview only — no layout guard: below
+    // 1100×700 the views may scroll or squeeze; the PNGs show where, for a human decision.
+    private static readonly (int W, int H)[] PreviewOnlySizes = [(900, 600)];
+
     [Fact]
     public void Render_EveryMainView_AsPng()
     {
@@ -350,7 +354,7 @@ public partial class UiPreviewTests(ITestOutputHelper output)
             var app  = BuildApp(data, tmp);
 
             // Login window: fixed 440 px wide, shown centred on a screen-sized backdrop
-            foreach (var (w, h) in Sizes)
+            foreach (var (w, h) in Sizes.Concat(PreviewOnlySizes))
             {
                 expected++;
                 Try($"01-login-{w}x{h}", failures, () =>
@@ -365,7 +369,8 @@ public partial class UiPreviewTests(ITestOutputHelper output)
             Try("01-login-error-1100x700", failures, () =>
             {
                 var loginVm = new LoginViewModel(new AdConnector()) { Domain = "contoso.local", Username = @"CONTOSO\j.wagner" };
-                loginVm.ErrorMessage = @"contoso.local\CONTOSO\j.wagner is not a member of Domain Admins.";
+                // the same text the login builds (wave 2: no "contoso.local\CONTOSO\…" any more)
+                loginVm.ErrorMessage = $"{LoginViewModel.AccountLabel(loginVm.Domain, loginVm.Username)} is not a member of Domain Admins.";
                 Save(LoginScreen(loginVm).Screen, 1100, 700, Path.Combine(dir, "01-login-error-1100x700.png"), written);
             });
             bindingLog.Flush(report, "01-login-error-1100x700");
@@ -374,7 +379,7 @@ public partial class UiPreviewTests(ITestOutputHelper output)
 
             foreach (var scene in Scenes(app, data))
             {
-                foreach (var (w, h) in scene.Sizes ?? Sizes)
+                foreach (var (w, h) in scene.Sizes ?? Sizes.Concat(PreviewOnlySizes).ToArray())
                 {
                     expected++;
                     var name = $"{scene.Name}-{w}x{h}";

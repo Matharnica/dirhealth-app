@@ -36,12 +36,16 @@
         </Style>
     </UserControl.Resources>
     <Grid>
+        <!-- Wave 2: list | splitter | detail. Both sides are star columns, so the space is shared:
+             list at least 340, detail panel at least 440 (column 472 = panel + margins 8 + 24) and at
+             most 608. At 1100×700 (content 842) that gives list ~362 / detail 440, at 1280×800 about
+             half each; the splitter moves the border. Detail closed: MaxWidth 0 collapses its column,
+             also after a drag (the splitter writes Width, never MaxWidth). Layout guard:
+             UiPreviewTests.Wave2_BrowserDetail_ListAndDetailFit_AtSupportedSizes. -->
         <Grid.ColumnDefinitions>
-            <!-- MinWidth 280 (was 420): list + detail 480 + margins 48 must fit the content width at
-                 1100×700 — with 420 the user detail ran ~80 px past the window edge (R5 follow-up).
-                 Below its full width the list keeps scrolling horizontally; the detail is never cut. -->
-            <ColumnDefinition Width="*" MinWidth="280" />
+            <ColumnDefinition Width="*" MinWidth="340" />
             <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" Style="{StaticResource DetailColumn}" />
         </Grid.ColumnDefinitions>
 
         <!-- User list (S14-1). Divider only while the detail is open. -->
@@ -177,7 +181,8 @@
         </Border>
 
         <!-- User detail (S15-4: shared view, also used by the search) -->
-        <Border x:Name="DetailPanel" Grid.Column="1" Width="480" Margin="16,20,24,20"
+        <GridSplitter Grid.Column="1" Style="{StaticResource DetailSplitter}" />
+        <Border x:Name="DetailPanel" Grid.Column="2" Margin="8,20,24,20"
                 Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}">
             <detail:UserDetailView DataContext="{Binding Detail}" />
         </Border>

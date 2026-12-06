@@ -36,12 +36,16 @@
         </Style>
     </UserControl.Resources>
     <Grid>
-        <!-- MinWidth 320 (was 420): list 320 + detail 460 + margins 48 must fit the 842 px content
-             width at 1100×700 — with 420 the detail ran 86 px past the window edge and cut off its
-             right side, including the WMI note (design review K1). -->
+        <!-- Wave 2: list | splitter | detail. Both sides are star columns, so the space is shared:
+             list at least 340, detail panel at least 440 (column 472 = panel + margins 8 + 24) and at
+             most 608. At 1100×700 (content 842) that gives list ~362 / detail 440, at 1280×800 about
+             half each; the splitter moves the border. Detail closed: MaxWidth 0 collapses its column,
+             also after a drag (the splitter writes Width, never MaxWidth). Layout guard:
+             UiPreviewTests.Wave2_BrowserDetail_ListAndDetailFit_AtSupportedSizes. -->
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MinWidth="280" />
+            <ColumnDefinition Width="*" MinWidth="340" />
             <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" Style="{StaticResource DetailColumn}" />
         </Grid.ColumnDefinitions>
 
         <!-- Left: Computer table (S14-2). Divider only while the detail is open. -->
@@ -168,7 +172,8 @@
         </Border>
 
         <!-- Right: Detail panel -->
-        <Border x:Name="DetailPanel" Grid.Column="1" Width="460" Margin="16,20,24,20"
+        <GridSplitter Grid.Column="1" Style="{StaticResource DetailSplitter}" />
+        <Border x:Name="DetailPanel" Grid.Column="2" Margin="8,20,24,20"
                 Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}">
             <detail:ComputerDetailView DataContext="{Binding Detail}" />
         </Border>

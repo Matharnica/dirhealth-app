@@ -66,7 +66,7 @@ public partial class LoginViewModel : BaseViewModel
                 // both refuse the login, but only the second one is about the account.
                 ErrorMessage = check.Status == AdminCheckStatus.Failed
                     ? $"Could not verify {check.GroupName} membership: {check.Error}"
-                    : $"{Domain}\\{Username} is not a member of {check.GroupName}.";
+                    : $"{AccountLabel(Domain, Username)} is not a member of {check.GroupName}.";
                 _connector.Username = null;
                 _connector.Password = null;
                 return;
@@ -86,6 +86,18 @@ public partial class LoginViewModel : BaseViewModel
             _connector.Password = null;
         }
         finally { IsConnecting = false; }
+    }
+
+    /// <summary>
+    /// The account as the error message names it. A username that already carries its domain
+    /// ("CONTOSO\j.wagner" or "j.wagner@contoso.local") is shown as typed — prefixing the domain field
+    /// gave "contoso.local\CONTOSO\j.wagner" (wave 2). Display only; the bind uses the fields as they are.
+    /// </summary>
+    public static string AccountLabel(string? domain, string? username)
+    {
+        var user = (username ?? "").Trim();
+        if (user.Contains('\\') || user.Contains('@') || string.IsNullOrWhiteSpace(domain)) return user;
+        return $"{domain.Trim()}\\{user}";
     }
 
     [RelayCommand]

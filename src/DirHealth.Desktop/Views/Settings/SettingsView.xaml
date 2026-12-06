@@ -78,18 +78,18 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="Domain" Style="{StaticResource FieldLabel}" />
-                                    <TextBox Style="{StaticResource FormTextBox}" ContextMenu="{StaticResource EditMenu}" AutomationProperties.Name="Domain"
+                                    <TextBox Style="{StaticResource DarkTextBox}" ContextMenu="{StaticResource EditMenu}" AutomationProperties.Name="Domain"
                                              Text="{Binding Domain, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Username" Style="{StaticResource FieldLabel}" />
-                                    <TextBox Style="{StaticResource FormTextBox}" ContextMenu="{StaticResource EditMenu}" AutomationProperties.Name="Username"
+                                    <TextBox Style="{StaticResource DarkTextBox}" ContextMenu="{StaticResource EditMenu}" AutomationProperties.Name="Username"
                                              Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
                             </Grid>
 
                             <TextBlock Text="Password" Style="{StaticResource FieldLabel}" />
-                            <PasswordBox Style="{StaticResource FormPasswordBox}" ContextMenu="{StaticResource PasswordMenu}" AutomationProperties.Name="Password"
+                            <PasswordBox Style="{StaticResource DarkPasswordBox}" ContextMenu="{StaticResource PasswordMenu}" AutomationProperties.Name="Password"
                                          x:Name="PasswordInput" Margin="0,0,0,14"
                                          PasswordChanged="PasswordInput_PasswordChanged" />
 
