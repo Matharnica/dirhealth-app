@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DirHealth.Desktop.Components;
 using DirHealth.Desktop.Core.AD;
 using DirHealth.Desktop.Core.Services;
 using DirHealth.Desktop.Core.Storage;
@@ -11,6 +12,7 @@ public partial class SettingsViewModel : BaseViewModel
     private readonly AdConnector _connector;
     private readonly string      _credentialPath;
 
+    // R7: Settings is one page; the section only decides which card is scrolled into view
     [ObservableProperty] private string _selectedSection = "Connection";
 
     [ObservableProperty] private string _domain = "";
@@ -31,6 +33,18 @@ public partial class SettingsViewModel : BaseViewModel
     [ObservableProperty] private string _updateStatusText = "";
     [ObservableProperty] private bool   _isCheckingForUpdates;
     public string CurrentVersion { get; } = UpdateChecker.GetCurrentVersion();
+
+    // R7: the update check result is shown as a Banner — an error banner when the check failed
+    public BannerKind UpdateStatusKind => UpdateBannerKind(UpdateStatusText);
+    partial void OnUpdateStatusTextChanged(string value) => OnPropertyChanged(nameof(UpdateStatusKind));
+
+    /// <summary>Banner kind of an update check result (texts from UpdateChecker / App.ManualUpdateCheckAsync).</summary>
+    internal static BannerKind UpdateBannerKind(string? text) =>
+        text is not null && (text.StartsWith("Check failed", StringComparison.Ordinal)
+                             || text.StartsWith("Exception", StringComparison.Ordinal)
+                             || text.StartsWith("GitHub API returned", StringComparison.Ordinal))
+            ? BannerKind.Error
+            : BannerKind.Info;
 
     public List<int> ScanIntervalOptions { get; } = [1, 2, 4, 8, 12, 24];
     public Action<bool, int>?    OnScheduleChanged    { get; set; }

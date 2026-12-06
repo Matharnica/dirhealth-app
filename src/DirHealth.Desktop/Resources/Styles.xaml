@@ -440,6 +440,227 @@
         </Setter>
     </Style>
 
+    <!-- R7 (M14): form inputs for Login and Settings. DarkTextBox/DarkPasswordBox put their Padding on
+         the content host as Margin, and WPF applies the control's Padding inside the content host as
+         well — the text sat ~22 px in from the border and the box was 44 px high. These variants
+         leave the host without margin: text 12 px in (Padding 10 + the text view's own 2 px), height
+         ControlHeight. New keys instead of a fix of DarkTextBox, because that fix would move every
+         other view in the same wave; follow-up: move the remaining views over, then merge the keys.
+         Error state: Tag="error" (these forms do not use WPF validation). No placeholder text. -->
+    <Style x:Key="FormTextBox" TargetType="TextBox" BasedOn="{StaticResource DarkTextBox}">
+        <Setter Property="Padding"                  Value="10,0" />
+        <Setter Property="MinHeight"                Value="{StaticResource ControlHeight}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{StaticResource RadiusControl}">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="TextSecondaryBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="error">
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="InputErrorBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Background">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledBackgroundBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="BorderBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter Property="Foreground">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="FormPasswordBox" TargetType="PasswordBox" BasedOn="{StaticResource DarkPasswordBox}">
+        <Setter Property="Padding"                  Value="10,0" />
+        <Setter Property="MinHeight"                Value="{StaticResource ControlHeight}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PasswordBox">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{StaticResource RadiusControl}">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="TextSecondaryBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="error">
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="InputErrorBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Background">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledBackgroundBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Bd" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="BorderBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter Property="Foreground">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- R7 (M14): ghost button — the lowest-weight action next to a primary one (Cancel). No fill, no
+         border; hover/pressed use the nav surfaces; same focus ring and disabled colours as the other
+         buttons. Planned in R1 (design review §3.4 "Primary · Secondary · Ghost"), first user: login. -->
+    <Style x:Key="GhostButton" TargetType="Button">
+        <Setter Property="Foreground"       Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="Background"       Value="Transparent" />
+        <Setter Property="BorderThickness"  Value="0" />
+        <Setter Property="Padding"          Value="16,8" />
+        <Setter Property="FontSize"         Value="{StaticResource FontSizeBody}" />
+        <Setter Property="FontWeight"       Value="SemiBold" />
+        <Setter Property="Cursor"           Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Bd" CornerRadius="{StaticResource RadiusControl}" Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}">
+                            <ContentPresenter x:Name="Content" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="FocusRing" CornerRadius="8" Margin="-3" BorderThickness="2"
+                                BorderBrush="{StaticResource AccentTextBrush}"
+                                Visibility="Collapsed" IsHitTestVisible="False" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background">
+                                <Setter.Value><DynamicResource ResourceKey="NavHoverBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter Property="Foreground">
+                                <Setter.Value><DynamicResource ResourceKey="TextPrimaryBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background">
+                                <Setter.Value><DynamicResource ResourceKey="SelectedBackgroundBrush" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Content" Property="TextElement.Foreground">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- R7 (N5): toggle switch for settings that take effect at once (advisor rule: a toggle only where
+         the change applies immediately; anything confirmed with Save/OK stays a CheckBox). A keyed
+         CheckBox style, so IsChecked bindings and the toggle automation pattern stay the same.
+         Switch left, label right beside it — not at the far edge of the page. -->
+    <Style x:Key="ToggleSwitch" TargetType="CheckBox">
+        <Setter Property="Foreground"          Value="{DynamicResource TextPrimaryBrush}" />
+        <Setter Property="Background"          Value="{DynamicResource InputBackgroundBrush}" />
+        <Setter Property="BorderBrush"         Value="{DynamicResource InputBorderBrush}" />
+        <Setter Property="Padding"             Value="10,0,0,0" />
+        <Setter Property="FontSize"            Value="{StaticResource FontSizeBody}" />
+        <Setter Property="Cursor"              Value="Hand" />
+        <Setter Property="FocusVisualStyle"    Value="{x:Null}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Grid Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="36" Height="20" VerticalAlignment="Center">
+                            <Border x:Name="Track" CornerRadius="10" BorderThickness="1"
+                                    Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" />
+                            <Ellipse x:Name="Thumb" Width="14" Height="14" Margin="3,0" HorizontalAlignment="Left">
+                                <Ellipse.Fill><DynamicResource ResourceKey="TextSecondaryBrush" /></Ellipse.Fill>
+                            </Ellipse>
+                            <Border x:Name="FocusRing" CornerRadius="13" Margin="-3" BorderThickness="2"
+                                    BorderBrush="{StaticResource AccentTextBrush}" Visibility="Collapsed" />
+                        </Grid>
+                        <ContentPresenter x:Name="Content" Grid.Column="1" Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center" RecognizesAccessKey="True" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="HasContent" Value="False">
+                            <Setter TargetName="Content" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentTextBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background"  Value="{StaticResource AccentBrush}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                            <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
+                            <Setter TargetName="Thumb" Property="Fill" Value="White" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Track" Property="Background">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledBackgroundBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Track" Property="BorderBrush">
+                                <Setter.Value><DynamicResource ResourceKey="BorderBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Thumb" Property="Fill">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Content" Property="TextElement.Foreground">
+                                <Setter.Value><DynamicResource ResourceKey="DisabledForegroundBrush" /></Setter.Value>
+                            </Setter>
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Card Border -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background"      Value="{DynamicResource SurfaceBrush}" />

@@ -303,20 +303,19 @@ public partial class UiPreviewTests(ITestOutputHelper output)
                 Try($"01-login-{w}x{h}", failures, () =>
                 {
                     var loginVm = new LoginViewModel(new AdConnector()) { Domain = "contoso.local", Username = @"CONTOSO\adm.jwagner", RememberCredentials = true };
-                    var login   = new LoginWindow(loginVm);
-                    var root    = (UIElement)login.Content;
-                    login.Content = null;
-                    var card = new Border
-                    {
-                        Width = 440, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                        Background = Brush("BackgroundBrush"), BorderBrush = Brush("BorderBrush"), BorderThickness = new Thickness(1),
-                        Child = root, DataContext = loginVm,
-                    };
-                    var screen = new Grid { Background = new SolidColorBrush(Color.FromRgb(0x1b, 0x1f, 0x27)), Children = { card } };
-                    Save(screen, w, h, Path.Combine(dir, $"01-login-{w}x{h}.png"), written);
+                    Save(LoginScreen(loginVm).Screen, w, h, Path.Combine(dir, $"01-login-{w}x{h}.png"), written);
                 });
                 bindingLog.Flush(report, $"01-login-{w}x{h}");
             }
+            // R7: error state of the login (input.error on the fields + message)
+            expected++;
+            Try("01-login-error-1100x700", failures, () =>
+            {
+                var loginVm = new LoginViewModel(new AdConnector()) { Domain = "contoso.local", Username = @"CONTOSO\j.wagner" };
+                loginVm.ErrorMessage = @"contoso.local\CONTOSO\j.wagner is not a member of Domain Admins.";
+                Save(LoginScreen(loginVm).Screen, 1100, 700, Path.Combine(dir, "01-login-error-1100x700.png"), written);
+            });
+            bindingLog.Flush(report, "01-login-error-1100x700");
 
             var shell = BuildShell(app);
 
