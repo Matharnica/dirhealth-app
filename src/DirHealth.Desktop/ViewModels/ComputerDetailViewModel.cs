@@ -21,10 +21,15 @@ public partial class ComputerDetailViewModel : BaseViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadLiveDetailsCommand))]
+    [NotifyPropertyChangedFor(nameof(IsDisabled))]
     private AdComputer? _computer;
+
+    /// <summary>R6 header chip "Disabled" (the AD state, no network call).</summary>
+    public bool IsDisabled => Computer is { IsEnabled: false };
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshEventLogCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowOnline), nameof(ShowOffline))]
     private bool _isOnline;
 
     [ObservableProperty] private long _pingMs = -1;
@@ -38,7 +43,12 @@ public partial class ComputerDetailViewModel : BaseViewModel
     /// <summary>True once live details were requested for the current computer.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshEventLogCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowOnline), nameof(ShowOffline))]
     private bool _liveLoaded;
+
+    // R6 header chips: reachability is only known after "Load live details" — before that no chip.
+    public bool ShowOnline  => LiveLoaded && IsOnline;
+    public bool ShowOffline => LiveLoaded && !IsOnline;
 
     public ObservableCollection<WmiDisk>          Disks       { get; } = new();
     public ObservableCollection<WmiLocalAdmin>    LocalAdmins { get; } = new();
