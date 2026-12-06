@@ -68,7 +68,7 @@
                                      ToolTip="Member of a Tier 0 group (Domain/Enterprise/Schema Admins, Administrators, operators, Key Admins)" />
                 </WrapPanel>
                 <Button x:Name="ExportDossierButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
-                        Margin="0,8,0,0" Padding="14,0" Content="Export dossier…"
+                        Margin="0,8,0,0" Content="Export dossier…"
                         Command="{Binding ExportPdfCommand}"
                         ToolTip="PDF with attributes, groups with path and affected findings, plus CSVs and .meta.txt (SHA-256)"
                         AutomationProperties.Name="Export user dossier" />
