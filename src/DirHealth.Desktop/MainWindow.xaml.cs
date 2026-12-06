@@ -1,4 +1,8 @@
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using DirHealth.Desktop.Core.Storage;
 using DirHealth.Desktop.ViewModels;
 
@@ -6,6 +10,9 @@ namespace DirHealth.Desktop;
 
 public partial class MainWindow : Window
 {
+    /// <summary>Ctrl+K: keyboard focus into the title-bar search (R2).</summary>
+    public static readonly RoutedUICommand FocusSearchCommand = new("Search AD", nameof(FocusSearchCommand), typeof(MainWindow));
+
     private readonly WindowStateStore _windowStateStore = new();
 
     public MainWindow(MainViewModel viewModel)
@@ -22,12 +29,43 @@ public partial class MainWindow : Window
 
         Closing += (_, _) => SaveWindowState();
 
+        // H1: the active entry must never sit outside the visible part of the sidebar. After the
+        // Tag bindings have switched (they react to CurrentViewName), scroll it into view.
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
+
         Loaded += async (_, _) =>
         {
             if (viewModel.Dashboard.RunScanCommand.CanExecute(null))
                 await viewModel.Dashboard.RunScanCommand.ExecuteAsync(null);
         };
     }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.CurrentViewName))
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(BringActiveNavIntoView));
+    }
+
+    /// <summary>Scrolls the sidebar so the entry of the current page is fully visible.</summary>
+    internal void BringActiveNavIntoView() => ActiveNavEntry()?.BringIntoView();
+
+    /// <summary>The sidebar entry marked active (Tag = true), or null for pages without one.</summary>
+    internal Button? ActiveNavEntry()
+    {
+        for (var i = 0; i < NavItems.Children.Count; i++)
+            if (NavItems.Children[i] is Button { Tag: true } b) return b;
+        return null;
+    }
+
+    /// <summary>Ctrl+K: focus the search box and select its text, so typing replaces the old term.</summary>
+    internal void FocusGlobalSearch()
+    {
+        GlobalSearchBox.Focus();
+        Keyboard.Focus(GlobalSearchBox);
+        GlobalSearchBox.SelectAll();
+    }
+
+    private void FocusSearch_Executed(object sender, ExecutedRoutedEventArgs e) => FocusGlobalSearch();
 
     private void RestoreWindowState()
     {
