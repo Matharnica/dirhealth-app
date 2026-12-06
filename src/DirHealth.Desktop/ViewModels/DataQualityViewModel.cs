@@ -27,6 +27,20 @@ public partial class DataQualityViewModel : BaseViewModel
 
     [ObservableProperty] private int _totalUsers;
 
+    partial void OnAttributesChanged(List<AdAttributeCompleteness>? value)
+    {
+        foreach (var name in new[] { nameof(Rows), nameof(AttributeCount), nameof(LowCount), nameof(AverageLabel) })
+            OnPropertyChanged(name);
+    }
+
+    // ── R5 (design review N9): sorted by gap, bar colour by threshold, KPI row ─
+    /// <summary>Display rows, the biggest gap first. The CSV export keeps the scanner's order.</summary>
+    public IReadOnlyList<DataQualityRow> Rows => DataQualityRow.From(Attributes);
+    public int AttributeCount => Attributes?.Count ?? 0;
+    /// <summary>Attributes filled for less than <see cref="DataQualityRow.LowThreshold"/> % of the users.</summary>
+    public int LowCount       => Rows.Count(r => r.Level == DataQualityLevel.Low);
+    public string AverageLabel => Attributes is { Count: > 0 } a ? $"{a.Average(x => x.Percent):0}%" : "—";
+
     public bool ShowPlaceholder => !IsLoading && !HasError && Attributes is null;
     public bool ShowEmptyState  => !IsLoading && !HasError && TotalUsers == 0 && Attributes is not null;
 
@@ -80,4 +94,34 @@ public partial class DataQualityViewModel : BaseViewModel
     }
 
     private bool HasData() => Attributes is { Count: > 0 } && TotalUsers > 0;
+}
+
+/// <summary>How complete an attribute is (R5): below 60 % = low (warn), from 90 % = good (ok).</summary>
+public enum DataQualityLevel { Low, Medium, Good }
+
+/// <summary>One bar of the data quality view (R5); wraps the scanner's row, adds level and chip text.</summary>
+public sealed record DataQualityRow(AdAttributeCompleteness Item, DataQualityLevel Level)
+{
+    public const double LowThreshold  = 60;
+    public const double GoodThreshold = 90;
+
+    public string AttributeName => Item.AttributeName;
+    public string CountLabel    => Item.CountLabel;
+    public string PercentLabel  => Item.PercentLabel;
+    public double Percent       => Item.Percent;
+    public string LevelText     => Level switch
+    {
+        DataQualityLevel.Low  => "Low",
+        DataQualityLevel.Good => "Good",
+        _                     => "Partial",
+    };
+
+    public static DataQualityLevel LevelOf(double percent) =>
+        percent < LowThreshold ? DataQualityLevel.Low : percent >= GoodThreshold ? DataQualityLevel.Good : DataQualityLevel.Medium;
+
+    /// <summary>Lowest completeness first; equal values by name.</summary>
+    public static IReadOnlyList<DataQualityRow> From(IEnumerable<AdAttributeCompleteness>? items) =>
+        items is null ? [] :
+        items.OrderBy(i => i.Percent).ThenBy(i => i.AttributeName, StringComparer.OrdinalIgnoreCase)
+             .Select(i => new DataQualityRow(i, LevelOf(i.Percent))).ToList();
 }

@@ -42,6 +42,33 @@ public partial class ComputerBrowserViewModel : ListBrowserViewModel
         Table.FilterDescription = () => $"text='{FilterText}', chips={new QuickFilters.ComputerChips(ChipDisabled, ChipInactive)}";
         if (scanner is not null) Table.ContextProvider = scanner.GetExportContext;
         Table.SelectionChanged += row => { if (row is AdComputer c) _ = SelectComputerAsync(c); };
+        // R5 KPI row: derived from the loaded rows, recounted whenever the row set changes
+        Table.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Table.TotalCount)) NotifyKpis(); };
+    }
+
+    // ── R5 KPI row and data state (only the rows already loaded — no AD query) ──
+    public int ComputerCount => Table.TotalCount;
+    public int EnabledCount  => Table.AllRows.Count(c => c.IsEnabled);
+    public int DisabledCount => Table.AllRows.Count(c => !c.IsEnabled);
+    public int InactiveCount => Table.AllRows.Count(c => QuickFilters.IsInactive(c.LastLogon, DateTime.UtcNow));
+    public int EolCount      => Table.AllRows.Count(c => c.IsEol);
+
+    /// <summary>Page header data state: how many rows and when they were read.</summary>
+    public string DataState => ListDataState.Describe(ComputerCount, "computer", _lastLoaded);
+
+    private void NotifyKpis()
+    {
+        foreach (var name in new[] { nameof(ComputerCount), nameof(EnabledCount), nameof(DisabledCount),
+                                     nameof(InactiveCount), nameof(EolCount), nameof(DataState) })
+            OnPropertyChanged(name);
+    }
+
+    /// <summary>R5 Refresh: reads the computers again, past the 5-minute navigation cache.</summary>
+    [RelayCommand]
+    public async Task RefreshAsync()
+    {
+        InvalidateCache();
+        await LoadAsync();
     }
 
     [RelayCommand]

@@ -41,6 +41,34 @@ public partial class GroupManagerViewModel : ListBrowserViewModel
         }
         MembersTable.FilterDescription = () => $"group={SelectedGroup?.Name}";
         Table.SelectionChanged += row => { if (row is AdGroup g) _ = SelectGroupAsync(g); };
+        // R5 KPI row: derived from the loaded rows, recounted whenever the row set changes
+        Table.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Table.TotalCount)) NotifyKpis(); };
+    }
+
+    // ── R5 KPI row and data state (only the rows already loaded — no AD query) ──
+    public int GroupCount => Table.TotalCount;
+    public int EmptyCount => Table.AllRows.Count(g => g.MemberCount == 0);
+    private AdGroup? Largest => Table.AllRows.OrderByDescending(g => g.MemberCount).FirstOrDefault();
+    public int    LargestMemberCount => Largest?.MemberCount ?? 0;
+    public string LargestName        => Largest?.Name ?? "";
+
+    /// <summary>Page header data state: how many rows and when they were read.</summary>
+    public string DataState => ListDataState.Describe(GroupCount, "group", _lastLoaded);
+
+    private void NotifyKpis()
+    {
+        foreach (var name in new[] { nameof(GroupCount), nameof(EmptyCount),
+                                     nameof(LargestMemberCount), nameof(LargestName), nameof(DataState) })
+            OnPropertyChanged(name);
+    }
+
+    /// <summary>R5 Refresh: reads the groups again, past the 5-minute navigation cache.</summary>
+    [RelayCommand]
+    public async Task RefreshAsync()
+    {
+        if (_scanner is null) return;
+        InvalidateCache();
+        await LoadAsync();
     }
 
     partial void OnSelectedGroupChanged(AdGroupDetail? value) => MembersTable.SetRows(value?.Members ?? []);

@@ -38,8 +38,51 @@ public partial class PasswordReportViewModel : ListBrowserViewModel
     public PasswordReportViewModel(AdScanner scanner, Func<int, Task<List<AdUser>>>? load = null)
     {
         _load = load ?? (days => scanner.GetExpiringPasswordUsersAsync(days));
-        Table.FilterDescription = () => $"password expiring within {WithinDays} days";
+        Table.FilterDescription = () => $"password expiring within {WithinDays} days"
+            + (ExpiredOnly ? ", expired only" : "") + (ExpiringOnly ? ", not yet expired only" : "")
+            + (string.IsNullOrWhiteSpace(FilterText) ? "" : $", text='{FilterText}'");
         if (scanner is not null) Table.ContextProvider = scanner.GetExportContext;
+        Table.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Table.TotalCount)) NotifyKpis(); };
+    }
+
+    // ── R5 KPI row and local filter (design review M6: expired ≠ expiring) ───
+    /// <summary>Password already expired (days &lt; 0) — not "expiring".</summary>
+    public int ExpiredCount     => Table.AllRows.Count(u => u.DaysUntilPasswordExpiry is < 0);
+    /// <summary>Expires today or within the next 13 days.</summary>
+    public int ExpiringSoonCount => Table.AllRows.Count(u => u.DaysUntilPasswordExpiry is >= 0 and < 14);
+    /// <summary>Expires in 14 days or later (up to the selected window).</summary>
+    public int ExpiringLaterCount => Table.AllRows.Count(u => u.DaysUntilPasswordExpiry is >= 14);
+    /// <summary>Not yet expired — what "expiring" means.</summary>
+    public int ExpiringCount    => ExpiringSoonCount + ExpiringLaterCount;
+
+    [ObservableProperty] private string _filterText = "";
+    [ObservableProperty] private bool _expiredOnly;
+    [ObservableProperty] private bool _expiringOnly;
+
+    partial void OnFilterTextChanged(string value) => ApplyFilter();
+    partial void OnExpiredOnlyChanged(bool value)  => ApplyFilter();
+    partial void OnExpiringOnlyChanged(bool value) => ApplyFilter();
+
+    private void ApplyFilter() => Table.SetFilter(Matches(FilterText, ExpiredOnly, ExpiringOnly));
+
+    /// <summary>Local filter: text over name/sAMAccountName/email, AND the expired/expiring chips; null = none.</summary>
+    internal static Func<AdUser, bool>? Matches(string? text, bool expiredOnly, bool expiringOnly)
+    {
+        var t = text?.Trim() ?? "";
+        if (t.Length == 0 && !expiredOnly && !expiringOnly) return null;
+        return u =>
+            (t.Length == 0 || u.DisplayName.Contains(t, StringComparison.OrdinalIgnoreCase)
+                           || u.SamAccountName.Contains(t, StringComparison.OrdinalIgnoreCase)
+                           || u.Email.Contains(t, StringComparison.OrdinalIgnoreCase))
+            && (!expiredOnly  || u.DaysUntilPasswordExpiry is < 0)
+            && (!expiringOnly || u.DaysUntilPasswordExpiry is >= 0);
+    }
+
+    private void NotifyKpis()
+    {
+        foreach (var name in new[] { nameof(UserCount), nameof(ExpiredCount), nameof(ExpiringSoonCount),
+                                     nameof(ExpiringLaterCount), nameof(ExpiringCount) })
+            OnPropertyChanged(name);
     }
 
     [RelayCommand]
@@ -51,7 +94,7 @@ public partial class PasswordReportViewModel : ListBrowserViewModel
         {
             var users = await _load(WithinDays);
             Table.SetRows(users);
-            StatusMessage = $"{users.Count} user(s) with password expiring within {WithinDays} days.";
+            StatusMessage = $"{users.Count} user(s) in the report: {ExpiredCount} expired, {ExpiringCount} expiring within {WithinDays} days.";
             EndLoad();
         }
         catch (Exception ex) { SetError(ex.Message); }

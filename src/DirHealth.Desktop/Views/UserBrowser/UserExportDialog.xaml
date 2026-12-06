@@ -19,7 +19,7 @@
         <CheckBox x:Name="MailBox"        Content="Mail"        Margin="0,2" Foreground="{DynamicResource TextPrimaryBrush}" />
         <CheckBox x:Name="ManagerBox"     Content="Manager"     Margin="0,2" Foreground="{DynamicResource TextPrimaryBrush}" />
         <CheckBox x:Name="DescriptionBox" Content="Description" Margin="0,2" Foreground="{DynamicResource TextPrimaryBrush}" />
-        <TextBlock TextWrapping="Wrap" FontSize="11" Margin="0,6,0,0" Foreground="#FCD34D"
+        <TextBlock TextWrapping="Wrap" FontSize="11" Margin="0,6,0,0" Foreground="{DynamicResource StatusWarnBrush}"
                    Text="Personal data — include only what the report needs. Descriptions often contain passwords." />
 
         <TextBlock TextWrapping="Wrap" FontSize="11" Margin="0,12,0,0"

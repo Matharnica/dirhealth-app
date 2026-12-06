@@ -14,7 +14,7 @@
 
         <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
                    FontSize="13" TextWrapping="Wrap" MaxWidth="420"
-                   TextAlignment="Center" Foreground="#FCA5A5"
+                   TextAlignment="Center" Foreground="{DynamicResource BannerErrorBrush}"
                    Text="{Binding ErrorMessage, StringFormat='⚠ Could not load: {0}'}"
                    Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
     </Grid>

@@ -59,6 +59,33 @@ public partial class UserBrowserViewModel : ListBrowserViewModel
         Table.FilterDescription = () => $"text='{FilterText}', status={UserFilter}, chips={Chips}";
         if (scanner is not null) Table.ContextProvider = scanner.GetExportContext;
         Table.SelectionChanged += row => { if (row is AdUser u) _ = SelectUserAsync(u); };
+        // R5 KPI row: derived from the loaded rows, recounted whenever the row set changes
+        Table.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Table.TotalCount)) NotifyKpis(); };
+    }
+
+    // ── R5 KPI row and data state (only the rows already loaded — no AD query) ──
+    public int UserCount                 => Table.TotalCount;
+    public int EnabledCount              => Table.AllRows.Count(u => u.IsEnabled);
+    public int DisabledCount             => Table.AllRows.Count(u => !u.IsEnabled);
+    public int PasswordNeverExpiresCount => Table.AllRows.Count(u => u.PasswordNeverExpires);
+    public int InactiveCount             => Table.AllRows.Count(u => QuickFilters.IsInactive(u.LastLogon, DateTime.UtcNow));
+
+    /// <summary>Page header data state: how many rows and when they were read.</summary>
+    public string DataState => ListDataState.Describe(UserCount, "user", _lastLoaded);
+
+    private void NotifyKpis()
+    {
+        foreach (var name in new[] { nameof(UserCount), nameof(EnabledCount), nameof(DisabledCount),
+                                     nameof(PasswordNeverExpiresCount), nameof(InactiveCount), nameof(DataState) })
+            OnPropertyChanged(name);
+    }
+
+    /// <summary>R5 Refresh: reads the users again, past the 5-minute navigation cache.</summary>
+    [RelayCommand]
+    public async Task RefreshAsync()
+    {
+        InvalidateCache();
+        await LoadAsync();
     }
 
     [RelayCommand]

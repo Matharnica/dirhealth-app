@@ -36,13 +36,38 @@ public partial class GpoBrowserViewModel : BaseViewModel
     /// <summary>Shared sortable/exportable table (S14-3); mirrors Gpos.</summary>
     public TableViewModel<AdGpo> Table { get; } = new("GPOs", ViewColumns.Gpos) { };
 
+    /// <summary>R5: GPOs linked somewhere and enabled.</summary>
+    public int ActiveCount   => Gpos?.Count(g => g.Status == "Active") ?? 0;
+    public bool HasLoaded    => Gpos is not null;
+
+    /// <summary>Local filter over the loaded rows (R5 SearchBox) — no AD query.</summary>
+    [ObservableProperty] private string _filterText = "";
+
     public GpoBrowserViewModel(AdScanner scanner)
     {
         _scanner = scanner;
         if (scanner is not null) Table.ContextProvider = scanner.GetExportContext;
+        Table.FilterDescription = () => $"text='{FilterText}'";
     }
 
-    partial void OnGposChanged(List<AdGpo>? value) => Table.SetRows(value ?? []);
+    partial void OnGposChanged(List<AdGpo>? value)
+    {
+        Table.SetRows(value ?? []);
+        OnPropertyChanged(nameof(ActiveCount));
+        OnPropertyChanged(nameof(HasLoaded));
+    }
+
+    partial void OnFilterTextChanged(string value) => Table.SetFilter(Matches(value));
+
+    /// <summary>Case-insensitive match over name, status and GUID; null = no filter.</summary>
+    internal static Func<AdGpo, bool>? Matches(string? text)
+    {
+        var t = text?.Trim() ?? "";
+        if (t.Length == 0) return null;
+        return g => g.DisplayName.Contains(t, StringComparison.OrdinalIgnoreCase)
+                 || g.Status.Contains(t, StringComparison.OrdinalIgnoreCase)
+                 || g.Guid.Contains(t, StringComparison.OrdinalIgnoreCase);
+    }
 
     [RelayCommand]
     public async Task LoadAsync()
