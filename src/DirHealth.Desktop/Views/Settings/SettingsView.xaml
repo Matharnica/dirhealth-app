@@ -18,7 +18,7 @@
         </Style>
         <Style x:Key="SectionCaption" TargetType="TextBlock" BasedOn="{StaticResource TextCaption}">
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin"       Value="0,2,0,16" />
+            <Setter Property="Margin"       Value="0,2,0,12" />
         </Style>
         <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource TextCaption}">
             <Setter Property="Margin" Value="0,0,0,6" />
@@ -133,24 +133,22 @@
                     <Border x:Name="ScheduleSection" Style="{StaticResource SettingsSection}">
                         <StackPanel>
                             <TextBlock x:Name="ScheduleHeading" Text="Scheduled scan" Style="{StaticResource SectionHeading}" />
-                            <TextBlock Text="Scan Active Directory in the background on an interval. Changes apply at once."
+                            <TextBlock Text="Runs a full AD scan in the background on the configured interval. Changes apply at once."
                                        Style="{StaticResource SectionCaption}" />
 
                             <!-- applies immediately (OnScheduleChanged) → toggle switch, label right beside it -->
                             <CheckBox x:Name="AutoScanToggle" Style="{StaticResource ToggleSwitch}"
                                       IsChecked="{Binding AutoScanEnabled}" Content="Auto-scan in background"
                                       AutomationProperties.Name="Auto-scan in background" />
-                            <TextBlock Text="Runs a full AD scan on the configured interval."
-                                       Style="{StaticResource TextCaption}" TextWrapping="Wrap" Margin="46,4,0,0" />
                             <TextBlock Text="The app must stay open for scheduled scans to run."
-                                       Style="{StaticResource TextCaption}" TextWrapping="Wrap" Margin="46,2,0,0"
+                                       Style="{StaticResource TextCaption}" TextWrapping="Wrap" Margin="46,4,0,0"
                                        Foreground="{DynamicResource StatusWarnBrush}"
                                        Visibility="{Binding AutoScanEnabled, Converter={StaticResource BoolToVisibility}}" />
 
-                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <TextBlock Text="Scan interval" Style="{StaticResource TextBody}"
                                            VerticalAlignment="Center" Margin="0,0,12,0" />
-                                <ComboBox Width="130" AutomationProperties.Name="Scan interval"
+                                <ComboBox x:Name="IntervalBox" Width="130" AutomationProperties.Name="Scan interval"
                                           ItemsSource="{Binding ScanIntervalOptions}"
                                           SelectedItem="{Binding AutoScanIntervalHours}"
                                           IsEnabled="{Binding AutoScanEnabled}">

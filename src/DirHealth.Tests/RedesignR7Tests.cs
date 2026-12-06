@@ -400,7 +400,7 @@ public partial class UiPreviewTests
                     {
                         Show(app, shell, new Scene("settings", m.Settings, () => m.Settings.SelectedSection = section), w, h);
                         var view = Find<SettingsView>(shell, _ => true).Single();
-                        foreach (var name in new[] { "ConnectionHeading", "ScheduleHeading", "UpdatesHeading", "AboutHeading", "SaveButton" })
+                        foreach (var name in new[] { "ConnectionHeading", "ScheduleHeading", "UpdatesHeading", "AboutHeading", "SaveButton", "AutoScanToggle", "IntervalBox" })
                             CheckVisible(shell, (FrameworkElement)view.FindName(name), view, $"settings ({section}) {name} {w}x{h}", problems);
                     }
                 }
