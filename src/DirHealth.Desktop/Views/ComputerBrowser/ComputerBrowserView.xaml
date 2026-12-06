@@ -4,8 +4,11 @@
              xmlns:detail="clr-namespace:DirHealth.Desktop.Views.ComputerDetail"
              xmlns:shared="clr-namespace:DirHealth.Desktop.Views.Shared">
     <Grid>
+        <!-- MinWidth 320 (was 420): list 320 + detail 460 + margins 48 must fit the 842 px content
+             width at 1100×700 — with 420 the detail ran 86 px past the window edge and cut off its
+             right side, including the WMI note (design review K1). -->
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MinWidth="420" />
+            <ColumnDefinition Width="*" MinWidth="320" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 

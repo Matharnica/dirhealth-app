@@ -50,7 +50,7 @@
                     <ComboBox.Resources>
                         <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}"     Color="#1E293B" />
                         <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#F1F5F9" />
-                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"  Color="#6366F1" />
+                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"  Color="{StaticResource AccentColor}" />
                         <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="White" />
                     </ComboBox.Resources>
                 </ComboBox>

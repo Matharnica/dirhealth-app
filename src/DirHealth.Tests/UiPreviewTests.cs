@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -69,6 +70,102 @@ public class UiPreviewTests(ITestOutputHelper output)
         Assert.Equal(expected, written.Count);
     }
 
+    // ── layout guard (design review 2026-12-06, top 5) ───────────────────────
+    // Runs always, not only with UI_PREVIEW_DIR: content that must never be cut off at the supported
+    // sizes lies completely inside its view and inside every ScrollViewer around it.
+    // What it does NOT check: text trimmed with an ellipsis inside an element that itself fits,
+    // DPI scaling (96 dpi only), colours.
+    [Fact]
+    public void KeyContent_FullyVisible_AtSupportedSizes()
+    {
+        var problems = new List<string>();
+        ViewSmokeTests.OnSta(() =>
+        {
+            ViewSmokeTests.EnsureResources();
+            var tmp = Directory.CreateTempSubdirectory("dh-ui-layout-").FullName;
+            try
+            {
+                var d     = new PreviewData();
+                var app   = BuildApp(d, tmp);
+                var shell = BuildShell(app);
+                var m     = app.Main;
+                foreach (var (w, h) in Sizes)
+                {
+                    // K2: all four severity tiles visible on the dashboard, not hidden in a scroll area
+                    Show(app, shell, new Scene("dashboard", m.Dashboard), w, h);
+                    var dash = Find<FrameworkElement>(shell, e => e.GetType().Name == "DashboardView").Single();
+                    foreach (var sev in new[] { "Critical", "High", "Medium", "Low" })
+                    {
+                        var tile = Find<Button>(dash, b => AutomationProperties.GetName(b) == $"{sev} findings").SingleOrDefault();
+                        if (tile is null) problems.Add($"{sev} tile {w}x{h}: missing");
+                        else CheckVisible(shell, tile, dash, $"{sev} tile {w}x{h}", problems);
+                    }
+
+                    // H1: every sidebar entry visible without scrolling (incl. Settings, pinned below)
+                    var navStyle = (Style)Application.Current.FindResource("SidebarNavButton");
+                    var nav = Find<Button>(shell, b => ReferenceEquals(b.Style, navStyle)).ToList();
+                    if (nav.Count != 16) problems.Add($"sidebar {w}x{h}: {nav.Count} entries, expected 16");
+                    foreach (var b in nav)
+                        CheckVisible(shell, b, shell, $"sidebar entry '{AutomationProperties.GetName(b)}{b.Content as string}' {w}x{h}", problems);
+
+                    // H2: a finding title wraps inside the list instead of running out of it
+                    Show(app, shell, new Scene("findings", m.Findings, () => m.Findings.SelectedFinding = null), w, h);
+                    var list  = Find<ListBox>(shell, l => l.Items.Count > 0 && l.Items[0] is AdFinding).First();
+                    var first = ((AdFinding)list.Items[0]).Title;
+                    var title = Find<TextBlock>(list, t => t.Text == first).FirstOrDefault();
+                    if (title is null) problems.Add($"findings title {w}x{h}: not rendered");
+                    else CheckVisible(shell, title, list, $"findings title {w}x{h}", problems);
+
+                    // K1: the WMI note must be readable in full — cut off it read "… with … fallback."
+                    Show(app, shell, new Scene("computer-detail", m.ComputerBrowser, () =>
+                    {
+                        m.ComputerBrowser.Table.SelectedItem = d.FeaturedComputer;
+                        m.ComputerBrowser.Detail.LoadLiveDetailsAsync().GetAwaiter().GetResult();
+                    }), w, h);
+                    var detail = Find<FrameworkElement>(shell, e => e.GetType().Name == "ComputerDetailView").Single();
+                    var note   = (FrameworkElement)detail.FindName("WmiNote");
+                    CheckVisible(shell, note, detail, $"WMI note {w}x{h}", problems);
+                }
+            }
+            finally
+            {
+                try { Directory.Delete(tmp, recursive: true); } catch (IOException) { /* temp folder, best effort */ }
+            }
+        });
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    private static IEnumerable<T> Find<T>(DependencyObject root, Func<T, bool> match) where T : DependencyObject =>
+        Descendants(root).OfType<T>().Where(match);
+
+    // The element is laid out, inside the container and inside every ScrollViewer viewport between them.
+    private static void CheckVisible(FrameworkElement shell, FrameworkElement e, FrameworkElement container,
+                                     string what, List<string> problems)
+    {
+        // IsVisible stays false here: the shell is never shown (no PresentationSource) — walk Visibility instead
+        if (!VisibleUpTo(e, shell) || e.ActualWidth < 1 || e.ActualHeight < 1) { problems.Add($"{what}: not rendered"); return; }
+        var r   = BoundsIn(e, shell);
+        var box = BoundsIn(container, shell);
+        box.Intersect(new Rect(0, 0, shell.ActualWidth, shell.ActualHeight));
+        for (var p = VisualTreeHelper.GetParent(e); p is not null && !ReferenceEquals(p, shell); p = VisualTreeHelper.GetParent(p))
+            if (p is ScrollViewer sv) box.Intersect(BoundsIn(sv, shell));
+        const double tol = 0.5;
+        if (box.IsEmpty || r.Left < box.Left - tol || r.Top < box.Top - tol || r.Right > box.Right + tol || r.Bottom > box.Bottom + tol)
+            problems.Add($"{what}: {Fmt(r)} not inside visible area {(box.IsEmpty ? "(none)" : Fmt(box))}");
+    }
+
+    private static bool VisibleUpTo(DependencyObject e, DependencyObject root)
+    {
+        for (var p = e; p is not null && !ReferenceEquals(p, root); p = VisualTreeHelper.GetParent(p))
+            if (p is UIElement u && u.Visibility != Visibility.Visible) return false;
+        return true;
+    }
+
+    private static Rect BoundsIn(FrameworkElement e, Visual root) =>
+        e.TransformToAncestor(root).TransformBounds(new Rect(0, 0, e.ActualWidth, e.ActualHeight));
+
+    private static string Fmt(Rect r) => FormattableString.Invariant($"[{r.Left:0},{r.Top:0} – {r.Right:0},{r.Bottom:0}]");
+
     // ── scene runner ─────────────────────────────────────────────────────────
 
     // Attached runs once the view exists (e.g. to pick a tab, which is view state, not VM state)
@@ -112,12 +209,7 @@ public class UiPreviewTests(ITestOutputHelper output)
                 bindingLog.Flush(report, $"01-login-{w}x{h}");
             }
 
-            // Main window shell: real MainWindow, content lifted out so it renders without being shown
-            var window    = new MainWindow(app.Main);
-            var shellRoot = (UIElement)window.Content;
-            window.Content = null;
-            var shell = new Border { Background = Brush("BackgroundBrush"), Child = shellRoot, DataContext = app.Main };
-            foreach (DictionaryEntry e in window.Resources) shell.Resources[e.Key] = e.Value;   // DataTemplates per VM
+            var shell = BuildShell(app);
 
             foreach (var scene in Scenes(app, data))
             {
@@ -127,17 +219,7 @@ public class UiPreviewTests(ITestOutputHelper output)
                     var name = $"{scene.Name}-{w}x{h}";
                     Try(name, failures, () =>
                     {
-                        // Switch away first so the view is created fresh with the prepared state —
-                        // several VM properties (GroupCount, counts) are read once, not notified.
-                        app.Main.CurrentView = ReferenceEquals(scene.View, app.Main.Dashboard) ? app.Main.Settings : app.Main.Dashboard;
-                        Layout(shell, w, h);
-                        scene.Setup?.Invoke();
-                        app.Main.CurrentView = scene.View;
-                        if (scene.Attached is { } attached)
-                        {
-                            Layout(shell, w, h);
-                            attached(shell);
-                        }
+                        Show(app, shell, scene, w, h);
                         Save(shell, w, h, Path.Combine(dir, name + ".png"), written);
                     });
                     bindingLog.Flush(report, name);
@@ -162,6 +244,33 @@ public class UiPreviewTests(ITestOutputHelper output)
     {
         try { render(); }
         catch (Exception ex) { failures.Add($"{name}: {ex}"); }
+    }
+
+    // Main window shell: real MainWindow, content lifted out so it renders without being shown
+    private static Border BuildShell(PreviewApp app)
+    {
+        var window    = new MainWindow(app.Main);
+        var shellRoot = (UIElement)window.Content;
+        window.Content = null;
+        var shell = new Border { Background = Brush("BackgroundBrush"), Child = shellRoot, DataContext = app.Main };
+        foreach (DictionaryEntry e in window.Resources) shell.Resources[e.Key] = e.Value;   // DataTemplates per VM
+        return shell;
+    }
+
+    private static void Show(PreviewApp app, FrameworkElement shell, Scene scene, int w, int h)
+    {
+        // Switch away first so the view is created fresh with the prepared state —
+        // several VM properties (GroupCount, counts) are read once, not notified.
+        app.Main.CurrentView = ReferenceEquals(scene.View, app.Main.Dashboard) ? app.Main.Settings : app.Main.Dashboard;
+        Layout(shell, w, h);
+        scene.Setup?.Invoke();
+        app.Main.CurrentView = scene.View;
+        if (scene.Attached is { } attached)
+        {
+            Layout(shell, w, h);
+            attached(shell);
+        }
+        Settle(shell, w, h);
     }
 
     private static IEnumerable<Scene> Scenes(PreviewApp a, PreviewData d)
@@ -299,7 +408,7 @@ public class UiPreviewTests(ITestOutputHelper output)
         Dispatcher.PushFrame(frame);
     }
 
-    private static void Save(FrameworkElement root, int w, int h, string path, List<string> written)
+    private static void Settle(FrameworkElement root, int w, int h)
     {
         for (var round = 0; round < 3; round++)
         {
@@ -307,6 +416,11 @@ public class UiPreviewTests(ITestOutputHelper output)
             Flush();
         }
         Layout(root, w, h);
+    }
+
+    private static void Save(FrameworkElement root, int w, int h, string path, List<string> written)
+    {
+        Settle(root, w, h);
 
         var bmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
         // opaque base first — the PNG must not be transparent where a view has no background

@@ -8,6 +8,14 @@ All notable changes to DirHealth are documented here.
 
 > Sprints 13–23 ship together as **3.0.0** once the live test against a real domain is done (major version: the score changes without any change in your AD, and old acknowledgements no longer hide findings).
 
+### Fixed — UI review 2026-12-06 (top 5)
+- **Computer detail: the WMI note is no longer cut off.** It wraps next to the "Load live details (WMI)" button and reads in full: "… with your own Windows account over Kerberos — no NTLM fallback." Before, the cut-off line read as "… with … fallback."
+- **Dashboard: all four severity tiles are always visible** — Critical, High, Medium and the new **Low** tile sit in one row under "Findings" instead of a scrolling side panel, where Medium was hidden and the block vanished entirely at 1100×700. Label left, count right (no more "Critical1").
+- **Dark tabs:** the computer detail tabs (Overview, Disks, Local Admins, Logged On, Eventlog) no longer show white Windows tabs — dark headers with a blue underline for the active tab, hover highlight and a visible keyboard focus ring. The tables inside use the same look as every other table in the app.
+- **Sidebar: all entries fit at 1100×700** — lower rows, Settings stays pinned at the bottom. Scroll bars are thin again (6 px) instead of the wide system thumb that covered the entries.
+- **Findings: titles are readable.** The list grows with the window (at least 320 px), titles wrap to two lines instead of being cut off, and the full title shows as a tooltip.
+- **One accent colour for app and PDF reports:** the app uses the report blue (#2563EB) instead of indigo. Links and accent text on the dark background use a lighter blue (#60A5FA, at least 6.2:1 contrast) — before, accent text such as "HOW TO FIX" or the active sidebar entry had about 3.5–3.8:1.
+
 ### Security — WMI live details only on click, Kerberos only (review 2026-11-16, H1)
 - **Selecting a computer no longer connects to it.** The detail view shows AD data only; ping, disks, local admins, sessions and event log load when you click **Load live details (WMI)**. Selecting another computer discards the previous live data.
 - **Only the DNS host name from AD is used** (`dNSHostName`), never the short name (cn). A short name that DNS cannot resolve could be answered by any machine in the subnet (LLMNR/NetBIOS) and receive your NTLM logon. Computers without `dNSHostName` show "No DNS host name in AD — live details unavailable" and are never contacted.

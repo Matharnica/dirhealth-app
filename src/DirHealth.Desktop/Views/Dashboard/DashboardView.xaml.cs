@@ -3,14 +3,16 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using DirHealth.Desktop.Core;
 using DirHealth.Desktop.ViewModels;
 
 namespace DirHealth.Desktop.Views.Dashboard;
 
 public partial class DashboardView : UserControl
 {
-    private static readonly SolidColorBrush FillBrush = new(Color.FromArgb(30, 99, 102, 241));
-    private static readonly SolidColorBrush LineBrush = new(Color.FromRgb(99, 102, 241));
+    // Brand accent from BrandPalette — the same blue as the score trend in the PDF report
+    private static readonly SolidColorBrush FillBrush = new(Color.FromArgb(30, BrandPalette.AccentRgb.R, BrandPalette.AccentRgb.G, BrandPalette.AccentRgb.B));
+    private static readonly SolidColorBrush LineBrush = new(BrandPalette.AccentColor);
 
     static DashboardView()
     {

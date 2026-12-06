@@ -67,7 +67,7 @@
                             <TextBlock Text="USERS" FontSize="10"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                             <TextBlock Text="{Binding SelectedOuUserCount}" FontSize="28"
-                                       FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                                       FontWeight="Bold" Foreground="{StaticResource AccentTextBrush}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Margin="0,4,8,8">
@@ -75,7 +75,7 @@
                             <TextBlock Text="COMPUTERS" FontSize="10"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                             <TextBlock Text="{Binding SelectedOuComputerCount}" FontSize="28"
-                                       FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                                       FontWeight="Bold" Foreground="{StaticResource AccentTextBrush}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}" Margin="0,4,0,8">
@@ -83,7 +83,7 @@
                             <TextBlock Text="GROUPS" FontSize="10"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                             <TextBlock Text="{Binding SelectedOuGroupCount}" FontSize="28"
-                                       FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                                       FontWeight="Bold" Foreground="{StaticResource AccentTextBrush}" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>

@@ -67,73 +67,8 @@
 
                     <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,16,0,12" />
 
-                    <!-- G3: open findings per severity — the most serious risks, not hygiene topics.
-                         Counts findings with open objects (not fully excepted), same unit as the list. -->
-                    <TextBlock Text="OPEN FINDINGS" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,6"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <Button Style="{StaticResource SecondaryButton}" Margin="0,0,0,6"
-                            HorizontalContentAlignment="Stretch" Padding="10,8"
-                            Command="{Binding OpenCategoryCommand}" CommandParameter=""
-                            AutomationProperties.Name="Critical findings"
-                            ToolTip="Open findings rated Critical — fix these first. Click to open Findings, most severe first.">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Border Width="3" Height="16" Margin="0,0,8,0" CornerRadius="1"
-                                    Background="{StaticResource CriticalSeverityBrush}" />
-                            <TextBlock Grid.Column="1" Text="Critical" FontSize="12" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                            <TextBlock Grid.Column="2" Text="{Binding CriticalCount, Mode=OneWay}"
-                                       FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </Grid>
-                    </Button>
-                    <Button Style="{StaticResource SecondaryButton}" Margin="0,0,0,6"
-                            HorizontalContentAlignment="Stretch" Padding="10,8"
-                            Command="{Binding OpenCategoryCommand}" CommandParameter=""
-                            AutomationProperties.Name="High findings"
-                            ToolTip="Open findings rated High. Click to open Findings, most severe first.">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Border Width="3" Height="16" Margin="0,0,8,0" CornerRadius="1"
-                                    Background="{StaticResource HighSeverityBrush}" />
-                            <TextBlock Grid.Column="1" Text="High" FontSize="12" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                            <TextBlock Grid.Column="2" Text="{Binding HighCount, Mode=OneWay}"
-                                       FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </Grid>
-                    </Button>
-                    <Button Style="{StaticResource SecondaryButton}" Margin="0,0,0,0"
-                            HorizontalContentAlignment="Stretch" Padding="10,8"
-                            Command="{Binding OpenCategoryCommand}" CommandParameter=""
-                            AutomationProperties.Name="Medium findings"
-                            ToolTip="Open findings rated Medium. Click to open Findings, most severe first.">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Border Width="3" Height="16" Margin="0,0,8,0" CornerRadius="1"
-                                    Background="{StaticResource MediumSeverityBrush}" />
-                            <TextBlock Grid.Column="1" Text="Medium" FontSize="12" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                            <TextBlock Grid.Column="2" Text="{Binding MediumCount, Mode=OneWay}"
-                                       FontSize="14" FontWeight="Bold" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </Grid>
-                    </Button>
-
                     <!-- Where the points go (S17-4), capped at five rows (G2) -->
-                    <TextBlock Text="POINTS IF FIXED" FontSize="10" FontWeight="SemiBold" Margin="0,12,0,4"
+                    <TextBlock Text="POINTS IF FIXED" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,4"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                Visibility="{Binding ScoreBreakdown.Count, Converter={StaticResource NonZeroToVisibility}, Mode=OneWay}" />
                     <ItemsControl ItemsSource="{Binding ScoreBreakdownTop, Mode=OneWay}">
@@ -240,7 +175,7 @@
                     </ItemsControl>
                 </StackPanel>
             </Border>
-            <Grid Margin="0,0,0,16">
+            <Grid Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -253,6 +188,87 @@
                         CommandParameter=""
                         Visibility="{Binding FindingsCount, Converter={StaticResource NonZeroToVisibility}}" />
             </Grid>
+            <!-- G3/K2: open findings per severity — fixed row under the heading, never in a scroll area,
+                 so all four stay visible at 1100×700. Counts findings with open objects (not fully
+                 excepted), same unit as the list. Colours only from SeverityPalette (A9). -->
+            <UniformGrid Rows="1" Columns="4" Margin="0,0,0,12">
+                <Button Style="{StaticResource SeverityTile}" Margin="0,0,8,0"
+                        Command="{Binding OpenCategoryCommand}" CommandParameter=""
+                        AutomationProperties.Name="Critical findings"
+                        ToolTip="Open findings rated Critical — fix these first. Click to open Findings, most severe first.">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="3" Height="18" Margin="0,0,8,0" CornerRadius="1"
+                                Background="{StaticResource CriticalSeverityBrush}" />
+                        <TextBlock Grid.Column="1" Text="Critical" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{Binding CriticalCount, Mode=OneWay}" Margin="8,0,0,0"
+                                   FontSize="18" FontWeight="Bold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource SeverityTile}" Margin="0,0,8,0"
+                        Command="{Binding OpenCategoryCommand}" CommandParameter=""
+                        AutomationProperties.Name="High findings"
+                        ToolTip="Open findings rated High. Click to open Findings, most severe first.">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="3" Height="18" Margin="0,0,8,0" CornerRadius="1"
+                                Background="{StaticResource HighSeverityBrush}" />
+                        <TextBlock Grid.Column="1" Text="High" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{Binding HighCount, Mode=OneWay}" Margin="8,0,0,0"
+                                   FontSize="18" FontWeight="Bold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource SeverityTile}" Margin="0,0,8,0"
+                        Command="{Binding OpenCategoryCommand}" CommandParameter=""
+                        AutomationProperties.Name="Medium findings"
+                        ToolTip="Open findings rated Medium. Click to open Findings, most severe first.">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="3" Height="18" Margin="0,0,8,0" CornerRadius="1"
+                                Background="{StaticResource MediumSeverityBrush}" />
+                        <TextBlock Grid.Column="1" Text="Medium" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{Binding MediumCount, Mode=OneWay}" Margin="8,0,0,0"
+                                   FontSize="18" FontWeight="Bold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource SeverityTile}" Margin="0"
+                        Command="{Binding OpenCategoryCommand}" CommandParameter=""
+                        AutomationProperties.Name="Low findings"
+                        ToolTip="Open findings rated Low — hygiene topics. Click to open Findings, most severe first.">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="3" Height="18" Margin="0,0,8,0" CornerRadius="1"
+                                Background="{StaticResource LowSeverityBrush}" />
+                        <TextBlock Grid.Column="1" Text="Low" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{Binding LowCount, Mode=OneWay}" Margin="8,0,0,0"
+                                   FontSize="18" FontWeight="Bold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                </Button>
+            </UniformGrid>
             </StackPanel>
 
             <!-- Findings list -->
@@ -289,7 +305,7 @@
                                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                                        VerticalAlignment="Center" Margin="0,0,4,0" />
                                             <TextBlock Text="affected  →" FontSize="12"
-                                                       Foreground="{StaticResource AccentHoverBrush}"
+                                                       Foreground="{StaticResource AccentTextBrush}"
                                                        VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Grid>
