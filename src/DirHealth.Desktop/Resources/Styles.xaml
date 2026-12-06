@@ -1069,7 +1069,17 @@
                         </Grid>
                         <ContentPresenter x:Name="Content" Grid.Column="1" Margin="{TemplateBinding Padding}"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="Top" RecognizesAccessKey="True" />
+                                          VerticalAlignment="Top" RecognizesAccessKey="True">
+                            <!-- plain string labels wrap instead of being cut off (Q18) -->
+                            <ContentPresenter.Resources>
+                                <Style TargetType="AccessText">
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                </Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="HasContent" Value="False">
@@ -1143,7 +1153,17 @@
                         </Grid>
                         <ContentPresenter x:Name="Content" Grid.Column="1" Margin="{TemplateBinding Padding}"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="Top" RecognizesAccessKey="True" />
+                                          VerticalAlignment="Top" RecognizesAccessKey="True">
+                            <!-- plain string labels wrap instead of being cut off (Q18) -->
+                            <ContentPresenter.Resources>
+                                <Style TargetType="AccessText">
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                </Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="HasContent" Value="False">

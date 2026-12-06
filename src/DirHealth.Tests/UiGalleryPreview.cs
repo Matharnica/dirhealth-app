@@ -384,13 +384,25 @@ public partial class UiPreviewTests
         var trigger = style.Triggers.OfType<Trigger>().LastOrDefault(t => t.Property == property && IsTrue(t.Value))
                       ?? throw new InvalidOperationException($"{e.GetType().Name}: style has no {property.Name} trigger");
         foreach (var s in trigger.Setters.OfType<Setter>())
-            e.SetValue(s.Property, s.Value is DynamicResourceExtension d ? e.FindResource(d.ResourceKey) : s.Value);
+            e.SetValue(s.Property, s.Value is DynamicResourceExtension d ? e.FindResource(d.ResourceKey) : Resolve(new Border(), s.Value));
     }
 
     private static bool IsTrue(object? v) => v is true || (v is string s && bool.TryParse(s, out var b) && b);
 
-    private static object? Resolve(FrameworkElement fe, object? value) =>
-        value is DynamicResourceExtension d ? fe.FindResource(d.ResourceKey) : value;
+    // Setter values from BAML: DynamicResource stays a DynamicResourceExtension; a StaticResource may
+    // be kept as WPF's internal DeferredReference until first use — resolve that the way WPF does.
+    private static object? Resolve(FrameworkElement fe, object? value)
+    {
+        if (value is DynamicResourceExtension d) return fe.FindResource(d.ResourceKey);
+        if (value is null || !value.GetType().FullName!.Contains("DeferredReference")) return value;
+        for (var t = value.GetType(); t is not null; t = t.BaseType)
+        {
+            var get = t.GetMethods(BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)
+                       .FirstOrDefault(m => m.Name == "GetValue" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.IsEnum);
+            if (get is not null) return get.Invoke(value, [Enum.ToObject(get.GetParameters()[0].ParameterType, 0)]);
+        }
+        throw new InvalidOperationException($"cannot resolve setter value of type {value.GetType().FullName}");
+    }
 
     // IsPressed is real: ButtonBase.SetIsPressed is protected, the trigger then fires as on a click
     private static void Press(ButtonBase b) =>
