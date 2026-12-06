@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -26,10 +25,8 @@ public static class ExportMetadata
         return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
     }
 
-    public static string AppVersion =>
-        Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-        ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString()
-        ?? "unknown";
+    /// <summary>Full build id for the .meta.txt; from <see cref="AppInfo"/>, the app's one version source (polish P2).</summary>
+    public static string AppVersion => AppInfo.BuildVersion;
 
     /// <summary>The metadata fields without the hash — also the XLSX "Info" sheet (ADR 0003: a file
     /// cannot contain its own SHA-256, so that stays in the .meta.txt).</summary>

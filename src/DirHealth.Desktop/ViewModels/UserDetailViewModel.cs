@@ -80,7 +80,12 @@ public partial class UserDetailViewModel : BaseViewModel
     {
         OnPropertyChanged(nameof(FindingCount));
         OnPropertyChanged(nameof(HasFindings));
+        OnPropertyChanged(nameof(AffectedFindingRows));
     }
+
+    /// <summary>"Affected by Findings" as shown: short title, full title as tooltip (polish P2, NM3).
+    /// The dossier keeps <see cref="AffectedFindings"/> with the full titles.</summary>
+    public List<AffectedFindingRow> AffectedFindingRows => AffectedFindings.Select(f => new AffectedFindingRow(f)).ToList();
 
     public async Task LoadAsync(AdUser user)
     {
@@ -213,6 +218,15 @@ public record DetailItem(string Label, string Value, bool Warn = false, bool Mon
 
 /// <summary>A titled block of attribute lines (R6).</summary>
 public record DetailGroup(string Title, List<DetailItem> Items);
+
+/// <summary>One line of "Affected by Findings" (polish P2): severity, short title, full title as tooltip, how to fix.</summary>
+public sealed record AffectedFindingRow(AdFinding Finding)
+{
+    public FindingSeverity Severity    => Finding.Severity;
+    public string          Title       => FindingTitles.Short(Finding);
+    public string          FullTitle   => Finding.Title;
+    public string          Remediation => Finding.Remediation;
+}
 
 /// <summary>
 /// Groups the flat <see cref="DetailRow"/> list of <see cref="UserDetailRows"/> for the panel

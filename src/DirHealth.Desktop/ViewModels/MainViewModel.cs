@@ -49,8 +49,8 @@ public partial class MainViewModel : BaseViewModel
     private long    _updateFileSize;
     private string? _updateExpectedSha256;
 
-    /// <summary>Title bar version. init: the UI previews pin it (a test host would show its own version).</summary>
-    public string AppVersion      { get; init; } = UpdateChecker.GetCurrentVersion();
+    /// <summary>Title bar version — <see cref="Core.AppInfo.Version"/>, the same value Settings and the update check use (polish P2).</summary>
+    public string AppVersion      { get; } = Core.AppInfo.Version;
     /// <summary>Sidebar badge: open (not acknowledged) findings only — S9-8, A6 fixed in S14-6.</summary>
     public int    FindingsCount   => Findings.OpenFindingsCount;
     public string CurrentViewName => _currentView?.GetType().Name ?? "";

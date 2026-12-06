@@ -108,12 +108,14 @@
                         <Run Text="Affected by Findings (" /><Run Text="{Binding FindingCount, Mode=OneWay}" /><Run Text=")" />
                     </TextBlock>
                 </Expander.Header>
-                <ItemsControl ItemsSource="{Binding AffectedFindings, Mode=OneWay}" Margin="0,6,0,0">
+                <!-- polish P2: short title, the full title as tooltip -->
+                <ItemsControl ItemsSource="{Binding AffectedFindingRows, Mode=OneWay}" Margin="0,6,0,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource TextBodyStrong}" TextWrapping="Wrap">
+                                    <TextBlock Style="{StaticResource TextBodyStrong}" TextWrapping="Wrap"
+                                               ToolTip="{Binding FullTitle, Mode=OneWay}">
                                         <Run Text="{Binding Severity, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Title, Mode=OneWay}" />
                                     </TextBlock>
                                     <TextBlock Text="{Binding Remediation, Mode=OneWay}" Style="{StaticResource TextCaption}"

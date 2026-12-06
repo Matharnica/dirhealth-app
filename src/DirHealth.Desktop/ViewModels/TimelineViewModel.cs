@@ -75,7 +75,7 @@ public partial class TimelineViewModel : ListBrowserViewModel
             OnPropertyChanged(nameof(ModifiedCount));
             StatusMessage = Changes.Count == 0
                 ? $"No changes in the last {SelectedDays} days."
-                : $"{Changes.Count} change(s) in the last {SelectedDays} days";
+                : $"{Core.Export.Reports.ReportText.Count(Changes.Count, "change")} in the last {SelectedDays} days";
             EndLoad();
         }
         catch (Exception ex) { SetError($"Error: {ex.Message}"); }

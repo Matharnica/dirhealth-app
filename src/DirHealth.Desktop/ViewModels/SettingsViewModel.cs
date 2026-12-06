@@ -32,7 +32,8 @@ public partial class SettingsViewModel : BaseViewModel
 
     [ObservableProperty] private string _updateStatusText = "";
     [ObservableProperty] private bool   _isCheckingForUpdates;
-    public string CurrentVersion { get; } = UpdateChecker.GetCurrentVersion();
+    /// <summary>Updates card and About — <see cref="Core.AppInfo.Version"/>, the app's one version source (polish P2).</summary>
+    public string CurrentVersion { get; } = Core.AppInfo.Version;
 
     // R7: the update check result is shown as a Banner — an error banner when the check failed
     public BannerKind UpdateStatusKind => UpdateBannerKind(UpdateStatusText);

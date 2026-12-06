@@ -82,7 +82,7 @@ public partial class DomainAdminsViewModel : BaseViewModel
             // S13-1: a group that could not be resolved says why instead of "0 members"
             StatusMessage = string.IsNullOrEmpty(Group.DistinguishedName)
                 ? $"{Group.Name}: {Group.Description}"
-                : $"{Group.Members.Count} member(s) in {Group.Name}";
+                : $"{Core.Export.Reports.ReportText.Count(Group.Members.Count, "member")} in {Group.Name}";
         }
         catch (Exception ex)
         {

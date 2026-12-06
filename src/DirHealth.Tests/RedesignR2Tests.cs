@@ -316,8 +316,8 @@ public class RedesignR2Tests
 // Shell layout guard (R2) — part of UiPreviewTests so it reuses the real shell builder and scenes.
 public partial class UiPreviewTests
 {
-    /// <summary>Version shown in the preview title bar (N1: the test host would show "v15.0.0").</summary>
-    internal const string PreviewVersion = "3.0.0";
+    /// <summary>Version shown in the preview title bar: the app's own (polish P2 — one version source, AppInfo).</summary>
+    internal static readonly string PreviewVersion = DirHealth.Desktop.Core.AppInfo.Version;
 
     /// <summary>MainViewModel with real VMs and no AD at all: AD Search has no searcher, so a search
     /// returns at once; stores write to <paramref name="tmp"/>.</summary>

@@ -283,14 +283,31 @@
                                 <TextBlock DockPanel.Dock="Left" Text="AFFECTED OBJECTS" Style="{StaticResource TextOverline}" VerticalAlignment="Center" />
                                 <CheckBox DockPanel.Dock="Right" Content="Hide excepted objects" IsChecked="{Binding HideExceptions}" />
                             </DockPanel>
-                            <shared:DataTable x:Name="ObjectsTable" Height="260" ShowExport="False" DataContext="{Binding ObjectsTable}" />
+                            <!-- polish P2 (NM4): as tall as its rows (FindingsViewModel.ObjectsTableHeight), at most 10, then it scrolls -->
+                            <Border x:Name="ObjectsTableHost" Height="{Binding ObjectsTableHeight, Mode=OneWay}">
+                                <shared:DataTable x:Name="ObjectsTable" ShowExport="False" DataContext="{Binding ObjectsTable}" />
+                            </Border>
 
-                            <!-- S17-2 exception for the selected object (ADR 0001) -->
+                            <!-- S17-2 exception for the selected object (ADR 0001). Polish P2: the form is folded
+                                 away until "Add exception…", so "How to fix" follows the objects directly -->
+                            <WrapPanel x:Name="ExceptionActions" Margin="0,8,0,0">
+                                <Button x:Name="OpenExceptionFormButton" Content="Add exception…" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                        Command="{Binding OpenExceptionFormCommand}"
+                                        Visibility="{Binding ShowExceptionOpener, Converter={StaticResource BoolToVisibility}}"
+                                        ToolTip="Select an object in the table, then add an exception for it" />
+                                <Button Content="Remove exception" Style="{StaticResource SecondaryButton}" Margin="0,0,12,0"
+                                        Command="{Binding RemoveExceptionCommand}" />
+                                <TextBlock Text="Select an object in the table to add or remove its exception." Style="{StaticResource TextCaption}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding LegacyNote, Mode=OneWay}" Visibility="{Binding LegacyNote, Converter={StaticResource StringToVisibility}, Mode=OneWay}"
+                                       Style="{StaticResource CardSummary}" Foreground="{DynamicResource StatusWarnBrush}" />
                             <Border x:Name="ExceptionForm" Margin="0,12,0,0" Padding="12" CornerRadius="{StaticResource RadiusControl}"
-                                    Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                    Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                    Visibility="{Binding ShowExceptionForm, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel>
                                     <TextBlock Text="EXCEPTION FOR THE SELECTED OBJECT" Style="{StaticResource TextOverline}" />
-                                    <TextBlock Text="Select an object in the table. Excepted objects stay visible (greyed) and stop counting in the score until the exception expires."
+                                    <TextBlock Text="Excepted objects stay visible (greyed) and stop counting in the score until the exception expires."
                                                Style="{StaticResource TextCaption}" TextWrapping="Wrap" Margin="0,4,0,8" />
                                     <TextBox x:Name="ExceptionReason" Style="{StaticResource DarkTextBox}"
                                              Text="{Binding ExceptionReason, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"
@@ -306,13 +323,11 @@
                                         <TextBlock Text="max. 365 days" Style="{StaticResource TextCaption}" VerticalAlignment="Center" Margin="0,0,16,0" />
                                         <Button Content="+ Add exception" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                                                 Command="{Binding AddExceptionCommand}" />
-                                        <Button Content="Remove exception" Style="{StaticResource SecondaryButton}"
-                                                Command="{Binding RemoveExceptionCommand}" />
+                                        <Button Content="Cancel" Style="{StaticResource SecondaryButton}"
+                                                Command="{Binding CancelExceptionFormCommand}" />
                                     </WrapPanel>
                                     <TextBlock Text="{Binding ExceptionExpiryError, Mode=OneWay}" Visibility="{Binding ExceptionExpiryError, Converter={StaticResource StringToVisibility}, Mode=OneWay}"
                                                Style="{StaticResource FieldError}" />
-                                    <TextBlock Text="{Binding LegacyNote, Mode=OneWay}" Visibility="{Binding LegacyNote, Converter={StaticResource StringToVisibility}, Mode=OneWay}"
-                                               Style="{StaticResource CardSummary}" Foreground="{DynamicResource StatusWarnBrush}" />
                                 </StackPanel>
                             </Border>
 

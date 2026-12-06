@@ -157,7 +157,7 @@ public partial class AdSearchViewModel : BaseViewModel
             HasSearched   = true;
             StatusMessage = shown.Count == 0
                 ? "No results found."
-                : $"{shown.Count} result(s) found.";
+                : $"{Core.Export.Reports.ReportText.Count(shown.Count, "result")} found.";
         }
         catch (Exception ex)
         {

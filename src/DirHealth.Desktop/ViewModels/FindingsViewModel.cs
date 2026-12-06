@@ -35,7 +35,7 @@ public sealed class FindingListItem : ObservableObject
     public AdFinding Finding { get; }
 
     /// <summary>Short title from the catalog; the finding's own title for a rule the catalog does not know.</summary>
-    public string ShortTitle => Finding.Rule?.ShortTitle is { Length: > 0 } s ? s : Finding.Title;
+    public string ShortTitle => FindingTitles.Short(Finding);
     public string Title      => Finding.Title;
     public string RuleId     => Finding.RuleId;
     public FindingSeverity Severity => Finding.Severity;
@@ -123,6 +123,31 @@ public partial class FindingsViewModel : BaseViewModel, INotifyDataErrorInfo
     [ObservableProperty] private DateTime _exceptionExpiry = DateTime.Today.AddDays(ExceptionStore.DefaultDays);
     [ObservableProperty] private bool     _hideExceptions;
 
+    /// <summary>
+    /// The exception form under the objects table is folded away until "Add exception…" (polish P2,
+    /// re-review NM4/H3): the fix follows the objects directly. Closes after a saved exception, on
+    /// "Cancel" and when another finding is selected.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowExceptionOpener))]
+    private bool _showExceptionForm;
+
+    /// <summary>"Add exception…" is shown while the form is closed.</summary>
+    public bool ShowExceptionOpener => !ShowExceptionForm;
+
+    // ── polish P2 (NM4): the objects table is as tall as its rows, up to a maximum, then it scrolls ──
+    /// <summary>Rows shown before the table scrolls.</summary>
+    public const int ObjectsTableMaxRows = 10;
+    /// <summary>Approximate DataTable metrics (count line, column header, one row, horizontal scroll bar).</summary>
+    internal const double TableCountLine = 24, TableHeader = 34, TableRow = 30, TableScrollBar = 18;
+
+    /// <summary>Height of the affected-objects table for <paramref name="rows"/> visible rows: at least one
+    /// row (the empty table keeps its header), at most <see cref="ObjectsTableMaxRows"/>.</summary>
+    public static double TableHeightFor(int rows) =>
+        TableCountLine + TableHeader + Math.Clamp(rows, 1, ObjectsTableMaxRows) * TableRow + TableScrollBar;
+
+    public double ObjectsTableHeight => TableHeightFor(ObjectsTable.FilteredCount);
+
     /// <summary>Raised after an exception was added or removed — the dashboard recomputes the score.</summary>
     public event Action? ExceptionsChanged;
 
@@ -160,7 +185,16 @@ public partial class FindingsViewModel : BaseViewModel, INotifyDataErrorInfo
         _legacy     = legacy ?? new AcknowledgeStore();
         if (_exceptions.LoadError is { } err) StatusMessage = err;
         ObjectsTable.Activated        += row => { if (row is AffectedObject o) OpenObject(o); };
-        ObjectsTable.SelectionChanged += _ => { AddExceptionCommand.NotifyCanExecuteChanged(); RemoveExceptionCommand.NotifyCanExecuteChanged(); };
+        ObjectsTable.SelectionChanged += _ =>
+        {
+            AddExceptionCommand.NotifyCanExecuteChanged();
+            RemoveExceptionCommand.NotifyCanExecuteChanged();
+            OpenExceptionFormCommand.NotifyCanExecuteChanged();
+        };
+        ObjectsTable.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ObjectsTable.FilteredCount)) OnPropertyChanged(nameof(ObjectsTableHeight));
+        };
         ObjectsTable.MutedPath = nameof(AffectedObject.IsExcepted);
     }
 
@@ -308,8 +342,10 @@ public partial class FindingsViewModel : BaseViewModel, INotifyDataErrorInfo
         OnPropertyChanged(nameof(SelectedSeverityText));
         OnPropertyChanged(nameof(SelectedSeverityTone));
         SetInputErrors("", "");
+        ShowExceptionForm = false;
         AddExceptionCommand.NotifyCanExecuteChanged();
         RemoveExceptionCommand.NotifyCanExecuteChanged();
+        OpenExceptionFormCommand.NotifyCanExecuteChanged();
         CopyFixCommand.NotifyCanExecuteChanged();
         CopyRevertCommand.NotifyCanExecuteChanged();
         // A8 (S14-6): the list binds SelectedItem straight to SelectedFinding, so the
@@ -419,9 +455,23 @@ public partial class FindingsViewModel : BaseViewModel, INotifyDataErrorInfo
                             $"{Environment.UserDomainName}\\{Environment.UserName}", now);
             StatusMessage   = $"Exception added for {obj.Name} until {ExceptionExpiry:yyyy-MM-dd}.";
             ExceptionReason = "";
+            ShowExceptionForm = false;
             AfterExceptionChange();
         }
         catch (Exception ex) { StatusMessage = $"Could not save the exception: {ex.Message}"; }
+    }
+
+    /// <summary>"Add exception…": unfolds the form for the selected object (polish P2).</summary>
+    [RelayCommand(CanExecute = nameof(CanAddException))]
+    public void OpenExceptionForm() => ShowExceptionForm = true;
+
+    /// <summary>"Cancel" in the form: folds it away and drops the half-typed reason and its errors.</summary>
+    [RelayCommand]
+    public void CancelExceptionForm()
+    {
+        ShowExceptionForm = false;
+        ExceptionReason   = "";
+        SetInputErrors("", "");
     }
 
     [RelayCommand(CanExecute = nameof(CanRemoveException))]

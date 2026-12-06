@@ -52,11 +52,11 @@ public class RedesignR5Tests
     public void StatusChips_TextAlwaysSaysWhat_ColourOnlyHowNotable()
     {
         Assert.Equal(new CellChip("Disabled", Tone.Warn), CellChips.Enabled(false));
-        Assert.Equal(new CellChip("Enabled", Tone.Neutral), CellChips.Enabled(true));
+        Assert.Null(CellChips.Enabled(true));   // polish P2: the normal state has no chip
         Assert.Equal(Tone.High, CellChips.EndOfLife(true)!.Value.Kind);
         Assert.Null(CellChips.EndOfLife(false));
         Assert.Equal(Tone.Warn, CellChips.GpoStatus("Orphaned")!.Value.Kind);
-        Assert.Equal(Tone.Ok, CellChips.GpoStatus("Active")!.Value.Kind);
+        Assert.Null(CellChips.GpoStatus("Active"));   // polish P2: the normal state has no chip
         Assert.Equal(Tone.Warn, CellChips.TrustType("Downlevel (NT4)")!.Value.Kind);
         Assert.Null(CellChips.TrustType("AD / Kerberos"));
         Assert.Equal(Tone.Failed, CellChips.PrivilegedStatus("Not found: no such SID")!.Value.Kind);

@@ -67,7 +67,7 @@ public partial class DomainTrustViewModel : ListBrowserViewModel
             OnPropertyChanged(nameof(ForestTrustCount));
             StatusMessage = Trusts.Count == 0
                 ? "No domain trusts found."
-                : $"{Trusts.Count} trust(s) found";
+                : $"{Core.Export.Reports.ReportText.Count(Trusts.Count, "trust")} found";
             EndLoad();
         }
         catch (Exception ex) { SetError($"Error: {ex.Message}"); }

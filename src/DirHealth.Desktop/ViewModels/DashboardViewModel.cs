@@ -61,7 +61,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     /// <summary>Note when checks failed: they found nothing because they did not look, so the score is only an upper bound (ADR 0002).</summary>
     public string FailedChecksNote => HasFailedChecks
-        ? $"{FailedChecks.Count} check(s) could not run — they found nothing because they did not look. The score may be too high until they run."
+        ? $"{ReportText.Count(FailedChecks.Count, "check")} could not run, so their issues are missing from the findings. The score may be too high until they run."
         : "";
 
     public static string Summarize(IEnumerable<CheckResult> checks)
@@ -202,7 +202,12 @@ public partial class DashboardViewModel : BaseViewModel
     /// <summary>Failed checks: the score is an upper bound (ADR 0002).</summary>
     public bool ScoreMayBeLower => ScoreResult is { IsUpperBound: true };
 
-    public string ScoreMayBeLowerText => MayBeLowerText(ScoreMayBeLower, FailedChecks.Count);
+    /// <summary>
+    /// The upper-bound line under the score. Empty while the failed-checks banner is shown: the banner
+    /// already says it, and the hint appears once per view (polish P2, re-review H7). It stays for an
+    /// upper bound without a failed-check list (old cache), where nothing else says it.
+    /// </summary>
+    public string ScoreMayBeLowerText => HasFailedChecks ? "" : MayBeLowerText(ScoreMayBeLower, FailedChecks.Count);
 
     /// <summary><see cref="ScoreNote"/> without the upper-bound case, which <see cref="ScoreMayBeLowerText"/> already says.</summary>
     public string ScoreExtraNote => ScoreMayBeLower ? "" : ScoreNote;
@@ -213,7 +218,7 @@ public partial class DashboardViewModel : BaseViewModel
         : "Run a scan first — exports use the data of a live scan";
 
     public static string MayBeLowerText(bool upperBound, int failed) => !upperBound ? ""
-        : failed > 0 ? $"May be lower — {failed} check{(failed == 1 ? "" : "s")} could not run."
+        : failed > 0 ? $"May be lower — {ReportText.Count(failed, "check")} could not run."
         : "May be lower — some checks could not run.";
 
     /// <summary>Tooltip of the "may be lower" line: why a failed check caps the score from above.</summary>
@@ -240,11 +245,11 @@ public partial class DashboardViewModel : BaseViewModel
     public string FailedChecksTitle => FailedTitleFor(FailedChecks.Count);
 
     public static string FailedTitleFor(int failed) => failed == 0 ? ""
-        : $"{failed} check{(failed == 1 ? "" : "s")} could not run — the score may be lower.";
+        : $"{ReportText.Count(failed, "check")} could not run — the score may be lower.";
 
     /// <summary>Why it matters, in one sentence; "Show checks" lists <see cref="FailedChecks"/> with their reasons below.</summary>
     public string FailedChecksDetail => HasFailedChecks
-        ? "They found nothing because they did not look, so their issues are missing from the findings."
+        ? "Their issues are missing from the findings until they run again. This is not a finding."
         : "";
 
     /// <summary>The four severity tiles (K2, N4): open findings per severity, Critical first.</summary>
@@ -280,10 +285,11 @@ public partial class DashboardViewModel : BaseViewModel
         AdFinding? Open(AdFinding f) => current.FirstOrDefault(c => c.Category == f.Category);
         return
         [
-            .. diff.NewFindings.Select(f => new DiffRow("New", Tone.Warn, f.Title, "", Tone.Neutral, Open(f))),
-            .. diff.ChangedFindings.Select(c => new DiffRow("Changed", Tone.Info, c.Finding.Title,
-                   c.Delta > 0 ? $"+{c.Delta} objects" : $"−{-c.Delta} objects", c.Delta > 0 ? Tone.Warn : Tone.Ok, Open(c.Finding))),
-            .. diff.ResolvedFindings.Select(f => new DiffRow("Resolved", Tone.Ok, f.Title, "", Tone.Neutral, null)),
+            .. diff.NewFindings.Select(f => new DiffRow("New", Tone.Warn, FindingTitles.Short(f), "", Tone.Neutral, Open(f), f.Title)),
+            .. diff.ChangedFindings.Select(c => new DiffRow("Changed", Tone.Info, FindingTitles.Short(c.Finding),
+                   c.Delta > 0 ? $"+{ReportText.Count(c.Delta, "object")}" : $"−{ReportText.Count(-c.Delta, "object")}",
+                   c.Delta > 0 ? Tone.Warn : Tone.Ok, Open(c.Finding), c.Finding.Title)),
+            .. diff.ResolvedFindings.Select(f => new DiffRow("Resolved", Tone.Ok, FindingTitles.Short(f), "", Tone.Neutral, null, f.Title)),
         ];
     }
 
@@ -401,7 +407,7 @@ public partial class DashboardViewModel : BaseViewModel
         _totals               = cache.Totals;
         _cachedFormulaVersion = cache.FormulaVersion;
         RecomputeScore();
-        ShowCachedNotice($"Last scan: {cache.LastScanTime} — {cache.FindingsCount} finding(s)");
+        ShowCachedNotice($"Last scan: {cache.LastScanTime} — {ReportText.Count(cache.FindingsCount, "finding")}");
     }
 
     [RelayCommand]
@@ -446,9 +452,8 @@ public partial class DashboardViewModel : BaseViewModel
             GroupIssuesCount    = Findings.Where(f => f.Category is "EmptyGroups" or "SingleMemberGroups").Sum(f => f.Count);
             LastScanTime        = DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss");
             ConnectedDomain     = _scanner.DomainName;
-            StatusMessage       = HasFailedChecks
-                ? $"Scan complete — {FindingsCount} finding(s), {FailedChecks.Count} check(s) failed"
-                : $"Scan complete — {FindingsCount} finding(s)";
+            // failed checks: the dashboard banner says it once (polish P2) — not the status bar as well
+            StatusMessage       = $"Scan complete — {ReportText.Count(FindingsCount, "finding")}";
 
             _cachedInactiveUsers     = result.InactiveUsers;
             _cachedExpiringPasswords = result.ExpiringPasswords;
@@ -587,7 +592,7 @@ public partial class DashboardViewModel : BaseViewModel
         await RunExportAsync("work list", path, ctx =>
         {
             int n = xlsx ? WorklistExporter.ExportXlsx(findings, path, ctx) : WorklistExporter.ExportCsv(findings, path, ctx);
-            return $"Work list saved ({n} row(s))";
+            return $"Work list saved ({ReportText.Count(n, "row")})";
         });
     }
 
@@ -602,7 +607,7 @@ public partial class DashboardViewModel : BaseViewModel
         await RunExportAsync("workbook", path, ctx =>
         {
             int sheets = WorklistExporter.ExportWorkbook(findings, score, path, ctx);
-            return $"Workbook saved ({sheets} sheet(s))";
+            return $"Workbook saved ({ReportText.Count(sheets, "sheet")})";
         });
     }
 
@@ -622,7 +627,7 @@ public partial class DashboardViewModel : BaseViewModel
             var input = new ScanJsonInput(findings, checks, score, totals, ctx.Domain, ctx.DomainController,
                                           scanTime, DateTime.UtcNow, ExportMetadata.AppVersion);
             int n = ScanJsonExporter.Export(input, path, ctx);
-            return $"Scan JSON saved ({n} finding(s))";
+            return $"Scan JSON saved ({ReportText.Count(n, "finding")})";
         });
     }
 
@@ -659,7 +664,9 @@ public record FixFirstRow(AdFinding Finding, int Points)
 {
     public string PointsText   => Points > 0 ? $"+{Points} pts" : "";
     public bool   HasPoints    => Points > 0;
-    public string ObjectsText  => Finding.Count == 1 ? "1 object" : $"{Finding.Count} objects";
+    /// <summary>Short title from the catalog (polish P2, NM3); the full title is in <see cref="ToolTipText"/>.</summary>
+    public string Title        => FindingTitles.Short(Finding);
+    public string ObjectsText  => ReportText.Count(Finding.Count, "object");
     public string SeverityText => Finding.Severity.ToString();
     public Tone   SeverityTone => Finding.Severity switch
     {
@@ -683,9 +690,12 @@ public record SeverityTileItem(string Severity, int Count, Tone Accent, string T
 }
 
 /// <summary>One line of "Changes since last scan" (R3, M12): badge, title, optional delta chip; it opens
-/// the finding when the finding is still in the current scan.</summary>
-public record DiffRow(string Kind, Tone KindTone, string Title, string DeltaText, Tone DeltaTone, AdFinding? Finding)
+/// the finding when the finding is still in the current scan. <see cref="Title"/> is the short title,
+/// <see cref="FullTitle"/> the finding's own title for the tooltip (polish P2, NM3).</summary>
+public record DiffRow(string Kind, Tone KindTone, string Title, string DeltaText, Tone DeltaTone, AdFinding? Finding,
+                      string FullTitle = "")
 {
+    public string ToolTipText => FullTitle.Length > 0 ? FullTitle : Title;
     public bool CanOpen  => Finding is not null;
     public bool HasDelta => DeltaText.Length > 0;
 }
