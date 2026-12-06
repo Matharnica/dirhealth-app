@@ -264,6 +264,11 @@
         </Setter>
     </Style>
 
+    <!-- Sidebar entry (H1): same look as NavButton, lower rows, so all 16 entries fit at 1100×700 -->
+    <Style x:Key="SidebarNavButton" TargetType="Button" BasedOn="{StaticResource NavButton}">
+        <Setter Property="Padding" Value="12,5" />
+    </Style>
+
     <!-- TextBox Style -->
     <Style x:Key="DarkTextBox" TargetType="TextBox">
         <Setter Property="Background"      Value="{DynamicResource SurfaceBrush}" />
@@ -811,8 +816,11 @@
     </Style>
 
     <!-- Thin modern ScrollBar (6px, no arrow buttons) -->
+    <!-- MinWidth/MinHeight 0: the system theme sets them to the system scroll bar size (17 px),
+         which overrode Width/Height 6 and drew a wide thumb over the sidebar and lists (H1). -->
     <Style TargetType="ScrollBar">
         <Setter Property="Width"      Value="6" />
+        <Setter Property="MinWidth"   Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Template">
             <Setter.Value>
@@ -850,8 +858,9 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="Orientation" Value="Horizontal">
-                <Setter Property="Width"  Value="Auto" />
-                <Setter Property="Height" Value="6" />
+                <Setter Property="Width"     Value="Auto" />
+                <Setter Property="Height"    Value="6" />
+                <Setter Property="MinHeight" Value="0" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ScrollBar">

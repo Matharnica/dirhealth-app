@@ -101,6 +101,21 @@ public class UiPreviewTests(ITestOutputHelper output)
                         else CheckVisible(shell, tile, dash, $"{sev} tile {w}x{h}", problems);
                     }
 
+                    // H1: every sidebar entry visible without scrolling (incl. Settings, pinned below)
+                    var navStyle = (Style)Application.Current.FindResource("SidebarNavButton");
+                    var nav = Find<Button>(shell, b => ReferenceEquals(b.Style, navStyle)).ToList();
+                    if (nav.Count != 16) problems.Add($"sidebar {w}x{h}: {nav.Count} entries, expected 16");
+                    foreach (var b in nav)
+                        CheckVisible(shell, b, shell, $"sidebar entry '{AutomationProperties.GetName(b)}{b.Content as string}' {w}x{h}", problems);
+
+                    // H2: a finding title wraps inside the list instead of running out of it
+                    Show(app, shell, new Scene("findings", m.Findings, () => m.Findings.SelectedFinding = null), w, h);
+                    var list  = Find<ListBox>(shell, l => l.Items.Count > 0 && l.Items[0] is AdFinding).First();
+                    var first = ((AdFinding)list.Items[0]).Title;
+                    var title = Find<TextBlock>(list, t => t.Text == first).FirstOrDefault();
+                    if (title is null) problems.Add($"findings title {w}x{h}: not rendered");
+                    else CheckVisible(shell, title, list, $"findings title {w}x{h}", problems);
+
                     // K1: the WMI note must be readable in full — cut off it read "… with … fallback."
                     Show(app, shell, new Scene("computer-detail", m.ComputerBrowser, () =>
                     {

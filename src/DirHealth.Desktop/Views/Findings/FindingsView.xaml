@@ -7,9 +7,10 @@
     </UserControl.InputBindings>
 
     <Grid>
+        <!-- H2: list grows with the window (2 : 3) instead of a fixed 320 px -->
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="320" />
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="2*" MinWidth="320" MaxWidth="520" />
+            <ColumnDefinition Width="3*" />
         </Grid.ColumnDefinitions>
 
         <!-- Left: findings list + filters -->
@@ -69,9 +70,11 @@
                            Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibility}}" />
             </StackPanel>
 
+            <!-- No horizontal scrolling: with it the titles got unlimited width and never wrapped (H2) -->
             <ListBox Grid.Row="4"
                      ItemsSource="{Binding FilteredFindings}"
                      SelectedItem="{Binding SelectedFinding}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      Background="Transparent" BorderThickness="0">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
@@ -83,9 +86,12 @@
                             <Border Padding="11,10,8,10" BorderBrush="{DynamicResource BorderBrush}"
                                     BorderThickness="0,0,0,1">
                                 <StackPanel>
+                                    <!-- at most two lines; the full title as tooltip -->
                                     <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}"
-                                               TextWrapping="Wrap" />
+                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                               LineStackingStrategy="BlockLineHeight" LineHeight="16" MaxHeight="32"
+                                               ToolTip="{Binding Title}" />
                                     <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                                         <!-- Severity badge: shared style, colours from SeverityPalette (Q2) -->
                                         <Border Style="{StaticResource SeverityBadge}" Padding="6,1">
