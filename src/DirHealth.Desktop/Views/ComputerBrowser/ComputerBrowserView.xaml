@@ -30,7 +30,7 @@
              width at 1100×700 — with 420 the detail ran 86 px past the window edge and cut off its
              right side, including the WMI note (design review K1). -->
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MinWidth="320" />
+            <ColumnDefinition Width="*" MinWidth="280" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
@@ -151,7 +151,7 @@
         </Border>
 
         <!-- Right: Detail panel -->
-        <Border Grid.Column="1" Width="460" Margin="24,20,24,20"
+        <Border x:Name="DetailPanel" Grid.Column="1" Width="460" Margin="24,20,24,20"
                 Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}">
             <detail:ComputerDetailView DataContext="{Binding Detail}" />
         </Border>

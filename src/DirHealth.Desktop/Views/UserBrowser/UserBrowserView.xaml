@@ -27,7 +27,10 @@
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MinWidth="420" />
+            <!-- MinWidth 280 (was 420): list + detail 480 + margins 48 must fit the content width at
+                 1100×700 — with 420 the user detail ran ~80 px past the window edge (R5 follow-up).
+                 Below its full width the list keeps scrolling horizontally; the detail is never cut. -->
+            <ColumnDefinition Width="*" MinWidth="280" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
@@ -163,7 +166,7 @@
         </Border>
 
         <!-- User detail (S15-4: shared view, also used by the search) -->
-        <Border Grid.Column="1" Width="480" Margin="24,20,24,20"
+        <Border x:Name="DetailPanel" Grid.Column="1" Width="480" Margin="24,20,24,20"
                 Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}">
             <detail:UserDetailView DataContext="{Binding Detail}" />
         </Border>
