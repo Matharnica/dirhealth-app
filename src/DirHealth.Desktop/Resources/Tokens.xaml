@@ -1,0 +1,48 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- Design tokens that do NOT depend on the theme (R1a, design review 2026-12-06 §3.1):
+         type scale, spacing, radius, control heights, font families. Colours live in
+         Themes/Dark.xaml. Loaded before the theme and Styles.xaml (App.xaml), so styles may use
+         these with StaticResource. Views move to these tokens story by story (R2–R7). -->
+
+    <!-- Fonts: Segoe UI ships with every Windows incl. Server 2016–2022; "Segoe UI Variable" and
+         "Segoe Fluent Icons" do not, so they are deliberately not required. WPF falls back along the
+         comma list per glyph. Mono = DN, SID, LDAP filter, sAMAccountName. -->
+    <FontFamily x:Key="FontFamilyUi">Segoe UI, Tahoma, Arial</FontFamily>
+    <FontFamily x:Key="FontFamilyMono">Cascadia Mono, Consolas, Courier New</FontFamily>
+
+    <!-- Type scale (px at 96 dpi). Overline 11 is the minimum size for any text. -->
+    <sys:Double x:Key="FontSizeDisplay">48</sys:Double>
+    <sys:Double x:Key="FontSizeTitle">24</sys:Double>
+    <sys:Double x:Key="FontSizeHeading">16</sys:Double>
+    <sys:Double x:Key="FontSizeBody">13</sys:Double>
+    <sys:Double x:Key="FontSizeCaption">12</sys:Double>
+    <sys:Double x:Key="FontSizeOverline">11</sys:Double>
+    <sys:Double x:Key="FontSizeMono">12</sys:Double>
+
+    <!-- Spacing on a 4 px grid -->
+    <sys:Double x:Key="SpaceXS">4</sys:Double>
+    <sys:Double x:Key="SpaceS">8</sys:Double>
+    <sys:Double x:Key="SpaceM">12</sys:Double>
+    <sys:Double x:Key="SpaceL">16</sys:Double>
+    <sys:Double x:Key="SpaceXL">24</sys:Double>
+    <sys:Double x:Key="Space2XL">32</sys:Double>
+    <sys:Double x:Key="Space3XL">48</sys:Double>
+    <Thickness x:Key="PagePadding">24</Thickness>
+    <Thickness x:Key="CardPadding">16</Thickness>
+    <Thickness x:Key="ControlPadding">10,6</Thickness>
+
+    <!-- Radius: badges/chips · inputs/buttons · cards/panels -->
+    <CornerRadius x:Key="RadiusSmall">4</CornerRadius>
+    <CornerRadius x:Key="RadiusControl">6</CornerRadius>
+    <CornerRadius x:Key="RadiusCard">10</CornerRadius>
+
+    <!-- Heights. Table rows 28 by default (dense lists with hundreds of objects), 32 for
+         click lists such as Findings (advisor C, R1). -->
+    <sys:Double x:Key="ControlHeight">32</sys:Double>
+    <sys:Double x:Key="TableRowHeight">28</sys:Double>
+    <sys:Double x:Key="TableRowHeightLoose">32</sys:Double>
+    <sys:Double x:Key="NavItemHeight">36</sys:Double>
+    <sys:Double x:Key="FocusRingThickness">2</sys:Double>
+</ResourceDictionary>

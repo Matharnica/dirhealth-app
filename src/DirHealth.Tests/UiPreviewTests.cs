@@ -37,13 +37,18 @@ namespace DirHealth.Tests;
 /// loudly here (MissingFieldException).
 ///
 /// What it does NOT check: whether a view looks right (that is the human review of the PNGs), real
-/// window chrome (title bar of the OS, DPI scaling — renders at 96 dpi), hover/focus states, popups
-/// (ComboBox drop-downs, context menus) and behaviour after a real AD load. The pixel check only
-/// guards against an empty/black image. Binding errors WPF reports during rendering are written to
-/// binding-errors.txt next to the PNGs (information, not asserted).
+/// window chrome (title bar of the OS, DPI scaling — renders at 96 dpi), hover/focus states of the
+/// views, popups (ComboBox drop-downs, context menus) and behaviour after a real AD load. The pixel
+/// check only guards against an empty/black image.
+///
+/// Binding errors (R1a): WPF's binding trace is collected during rendering, written to
+/// binding-errors.txt next to the PNGs and ASSERTED to be empty. A deliberately wrong binding is
+/// rendered first as positive control — if the trace listener were not active, that run fails
+/// instead of reporting "no errors" (see also <see cref="BindingErrorTrace_CatchesAWrongBinding"/>).
+/// The base-control gallery (00-gallery-*.png) is in UiGalleryPreview.cs.
 /// </summary>
 [Collection(WpfUiCollection.Name)]
-public class UiPreviewTests(ITestOutputHelper output)
+public partial class UiPreviewTests(ITestOutputHelper output)
 {
     private static readonly (int W, int H)[] Sizes = [(1280, 800), (1100, 700)];
 
@@ -60,14 +65,58 @@ public class UiPreviewTests(ITestOutputHelper output)
 
         var failures = new List<string>();
         var written  = new List<string>();
+        var bindings = new StringBuilder();
         var expected = 0;
-        ViewSmokeTests.OnSta(() => expected = RenderAll(dir, failures, written));
+        ViewSmokeTests.OnSta(() => expected = RenderAll(dir, failures, written, bindings));
 
         output.WriteLine($"written: {written.Count} of {expected} PNG(s) → {dir}");
         foreach (var w in written) output.WriteLine("  " + w);
         foreach (var f in failures) output.WriteLine("FAILED: " + f);
         Assert.True(failures.Count == 0, $"{failures.Count} view(s) failed:\n{string.Join("\n", failures)}");
         Assert.Equal(expected, written.Count);
+        Assert.True(bindings.Length == 0, "binding errors while rendering:\n" + bindings);
+    }
+
+    // Positive control on its own (runs without UI_PREVIEW_DIR): the trace listener set up the way
+    // RenderAll does it really receives WPF's binding errors. Without this, "no binding errors" could
+    // just mean "nothing was listening".
+    [Fact]
+    public void BindingErrorTrace_CatchesAWrongBinding()
+    {
+        var caught = 0;
+        ViewSmokeTests.OnSta(() =>
+        {
+            ViewSmokeTests.EnsureResources();
+            var log = StartBindingTrace();
+            try { caught = TriggerWrongBinding(log); }
+            finally { StopBindingTrace(log); }
+        });
+        Assert.True(caught > 0, "a binding to a missing property produced no trace message");
+    }
+
+    private static BindingErrorCollector StartBindingTrace()
+    {
+        var log = new BindingErrorCollector();
+        PresentationTraceSources.Refresh();
+        PresentationTraceSources.DataBindingSource.Listeners.Add(log);
+        PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+        return log;
+    }
+
+    private static void StopBindingTrace(BindingErrorCollector log) =>
+        PresentationTraceSources.DataBindingSource.Listeners.Remove(log);
+
+    // Renders a TextBlock bound to a property that does not exist; returns the messages caught and
+    // clears them, so they never count as errors of a real scene.
+    private static int TriggerWrongBinding(BindingErrorCollector log)
+    {
+        var probe = new TextBlock { DataContext = new object() };
+        probe.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("PropertyThatDoesNotExist"));
+        Layout(probe, 200, 40);
+        Flush();
+        var sink = new StringBuilder();
+        log.Flush(sink, "positive control");
+        return sink.ToString().Split('\n').Count(l => l.Contains("PropertyThatDoesNotExist"));
     }
 
     // ── layout guard (design review 2026-12-06, top 5) ───────────────────────
@@ -172,18 +221,31 @@ public class UiPreviewTests(ITestOutputHelper output)
     private sealed record Scene(string Name, BaseViewModel View, Action? Setup = null, (int W, int H)[]? Sizes = null,
                                 Action<FrameworkElement>? Attached = null);
 
-    private static int RenderAll(string dir, List<string> failures, List<string> written)
+    private static int RenderAll(string dir, List<string> failures, List<string> written, StringBuilder report)
     {
         ViewSmokeTests.EnsureResources();
         var tmp = Directory.CreateTempSubdirectory("dh-ui-preview-").FullName;
-        var bindingLog = new BindingErrorCollector();
-        PresentationTraceSources.Refresh();
-        PresentationTraceSources.DataBindingSource.Listeners.Add(bindingLog);
-        PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
-        var report = new StringBuilder();
+        var bindingLog = StartBindingTrace();
         var expected = 0;
         try
         {
+            // positive control first: no message here means the listener is deaf, not that all is well
+            if (TriggerWrongBinding(bindingLog) == 0)
+                failures.Add("binding trace: the deliberately wrong binding was not reported — listener inactive");
+
+            // R1a gallery: base controls × states, tokens, long labels, the two export dialogs
+            foreach (var (name, w, h, build) in GalleryScenes())
+            {
+                expected++;
+                Try(name, failures, () =>
+                {
+                    var root   = build();
+                    var height = h ?? AutoHeight(root, w);
+                    Save(root, w, height, Path.Combine(dir, name + ".png"), written);
+                });
+                bindingLog.Flush(report, name);
+            }
+
             var data = new PreviewData();
             var app  = BuildApp(data, tmp);
 
@@ -232,7 +294,7 @@ public class UiPreviewTests(ITestOutputHelper output)
         }
         finally
         {
-            PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            StopBindingTrace(bindingLog);
             File.WriteAllText(Path.Combine(dir, "binding-errors.txt"),
                 report.Length == 0 ? "No binding errors reported.\n" : report.ToString());
             try { Directory.Delete(tmp, recursive: true); } catch (IOException) { /* temp folder, best effort */ }
