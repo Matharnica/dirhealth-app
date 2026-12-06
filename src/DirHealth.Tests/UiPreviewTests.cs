@@ -142,7 +142,8 @@ public class UiPreviewTests(ITestOutputHelper output)
     private static void CheckVisible(FrameworkElement shell, FrameworkElement e, FrameworkElement container,
                                      string what, List<string> problems)
     {
-        if (!e.IsVisible || e.ActualWidth < 1 || e.ActualHeight < 1) { problems.Add($"{what}: not rendered"); return; }
+        // IsVisible stays false here: the shell is never shown (no PresentationSource) — walk Visibility instead
+        if (!VisibleUpTo(e, shell) || e.ActualWidth < 1 || e.ActualHeight < 1) { problems.Add($"{what}: not rendered"); return; }
         var r   = BoundsIn(e, shell);
         var box = BoundsIn(container, shell);
         box.Intersect(new Rect(0, 0, shell.ActualWidth, shell.ActualHeight));
@@ -151,6 +152,13 @@ public class UiPreviewTests(ITestOutputHelper output)
         const double tol = 0.5;
         if (box.IsEmpty || r.Left < box.Left - tol || r.Top < box.Top - tol || r.Right > box.Right + tol || r.Bottom > box.Bottom + tol)
             problems.Add($"{what}: {Fmt(r)} not inside visible area {(box.IsEmpty ? "(none)" : Fmt(box))}");
+    }
+
+    private static bool VisibleUpTo(DependencyObject e, DependencyObject root)
+    {
+        for (var p = e; p is not null && !ReferenceEquals(p, root); p = VisualTreeHelper.GetParent(p))
+            if (p is UIElement u && u.Visibility != Visibility.Visible) return false;
+        return true;
     }
 
     private static Rect BoundsIn(FrameworkElement e, Visual root) =>
