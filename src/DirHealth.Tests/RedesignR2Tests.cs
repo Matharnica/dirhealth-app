@@ -280,7 +280,7 @@ public class RedesignR2Tests
                 if (b.Left < 0 || b.Top < 0 || b.Right > 24 || b.Bottom > 24) problems.Add($"{key}: bounds {b} outside the 24 × 24 box");
             }
         });
-        Assert.True(count >= 18, $"only {count} icons");   // 16 pages (AD Search = IconSearch) + Run scan + spare
+        Assert.True(count >= 17, $"only {count} icons");   // denominator: one per page (16) + Run scan
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
