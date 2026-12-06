@@ -71,7 +71,9 @@ public class UiPreviewTests(ITestOutputHelper output)
 
     // ── scene runner ─────────────────────────────────────────────────────────
 
-    private sealed record Scene(string Name, BaseViewModel View, Action? Setup = null, (int W, int H)[]? Sizes = null);
+    // Attached runs once the view exists (e.g. to pick a tab, which is view state, not VM state)
+    private sealed record Scene(string Name, BaseViewModel View, Action? Setup = null, (int W, int H)[]? Sizes = null,
+                                Action<FrameworkElement>? Attached = null);
 
     private static int RenderAll(string dir, List<string> failures, List<string> written)
     {
@@ -131,6 +133,11 @@ public class UiPreviewTests(ITestOutputHelper output)
                         Layout(shell, w, h);
                         scene.Setup?.Invoke();
                         app.Main.CurrentView = scene.View;
+                        if (scene.Attached is { } attached)
+                        {
+                            Layout(shell, w, h);
+                            attached(shell);
+                        }
                         Save(shell, w, h, Path.Combine(dir, name + ".png"), written);
                     });
                     bindingLog.Flush(report, name);
@@ -186,6 +193,13 @@ public class UiPreviewTests(ITestOutputHelper output)
             m.ComputerBrowser.Table.SelectedItem = d.FeaturedComputer;    // → SelectComputerAsync → AD data only
             m.ComputerBrowser.Detail.LoadLiveDetailsAsync().GetAwaiter().GetResult();   // fake WMI, completes synchronously
         });
+        // the live data sits on tabs behind "Overview"
+        foreach (var (tab, label) in new[] { (1, "disks"), (2, "local-admins"), (4, "eventlog") })
+            yield return new Scene($"08-computer-detail-{label}", m.ComputerBrowser, () =>
+            {
+                m.ComputerBrowser.Table.SelectedItem = d.FeaturedComputer;
+                m.ComputerBrowser.Detail.LoadLiveDetailsAsync().GetAwaiter().GetResult();
+            }, Attached: root => SelectTab(root, "ComputerDetailView", tab));
         yield return new Scene("09-dc-inventory", m.DcInventory);
         yield return new Scene("10-ous", m.OuBrowser, () =>
         {
@@ -228,6 +242,32 @@ public class UiPreviewTests(ITestOutputHelper output)
         });
         foreach (var section in new[] { "Connection", "Schedule", "Updates", "About" })
             yield return new Scene($"21-settings-{section.ToLowerInvariant()}", m.Settings, () => m.Settings.SelectedSection = section);
+    }
+
+    private static void SelectTab(FrameworkElement root, string viewTypeName, int index)
+    {
+        var view = Descendants(root).OfType<FrameworkElement>().FirstOrDefault(e => e.GetType().Name == viewTypeName)
+                   ?? throw new InvalidOperationException($"{viewTypeName} not found in the visual tree");
+        var tabs = Descendants(view).OfType<TabControl>().FirstOrDefault()
+                   ?? throw new InvalidOperationException($"no TabControl in {viewTypeName}");
+        if (index >= tabs.Items.Count) throw new InvalidOperationException($"{viewTypeName} has only {tabs.Items.Count} tabs");
+        tabs.SelectedIndex = index;
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        var stack = new Stack<DependencyObject>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            var node = stack.Pop();
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                var child = VisualTreeHelper.GetChild(node, i);
+                yield return child;
+                stack.Push(child);
+            }
+        }
     }
 
     private static void FillGroups(UserDetailViewModel detail, PreviewData d)
@@ -323,6 +363,9 @@ public class UiPreviewTests(ITestOutputHelper output)
         (target.GetType().GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)
          ?? throw new MissingFieldException(target.GetType().Name, field)).SetValue(target, value);
 
+    // weekly history before this scan; the score model puts this sample domain in the high 30s
+    private static readonly int[] PreviousScores = [29, 31, 30, 33, 35, 34, 38, 41];
+
     private static PreviewApp BuildApp(PreviewData d, string tmp)
     {
         var connector = new AdConnector { Domain = "contoso.local", Username = @"CONTOSO\adm.jwagner" };
@@ -339,7 +382,7 @@ public class UiPreviewTests(ITestOutputHelper output)
 
         var score = ScoreModel.Compute(FindingCatalog.All, d.Findings, d.Checks, d.Totals);
         var historyPath = Path.Combine(tmp, "history.json");
-        var history = new[] { 48, 51, 50, 55, 58, 57, 61, 66 }
+        var history = PreviousScores
             .Select((s, n) => new ScoreEntry(nowUtc.AddDays(-7 * (8 - n)), s, ScoreModel.FormulaVersion))
             .Append(new ScoreEntry(nowUtc.AddMinutes(-14), score.Score, ScoreModel.FormulaVersion)).ToList();
         File.WriteAllText(historyPath, JsonSerializer.Serialize(history));
@@ -410,7 +453,7 @@ public class UiPreviewTests(ITestOutputHelper output)
         dashboard.LastScanTime        = DateTime.Now.AddMinutes(-14).ToString("dd.MM.yyyy HH:mm:ss");
         dashboard.LastDiff = new ScanDiff
         {
-            ScoreDelta       = score.Score - 66,
+            ScoreDelta       = score.Score - PreviousScores[^1],
             NewFindings      = [d.Findings[3], d.Findings[7]],
             ResolvedFindings = [new AdFinding { Title = "Built-in Guest account is enabled", Category = "GuestEnabled" }],
             ChangedFindings  = [new ScanChange(d.Findings[2], +4), new ScanChange(d.Findings[6], -3)],
