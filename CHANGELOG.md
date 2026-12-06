@@ -8,6 +8,12 @@ All notable changes to DirHealth are documented here.
 
 > Sprints 13–23 ship together as **3.0.0** once the live test against a real domain is done (major version: the score changes without any change in your AD, and old acknowledgements no longer hide findings).
 
+### Changed — Shared page components, Domain Controllers as the first page (UI redesign R1b)
+- **Domain Controllers has the new page layout:** a page header with title, description and the last load result, Refresh and Export on the right; a row of key figures (domain controllers, global catalogs, FSMO role holders, end-of-life OS); a search box that filters the table as you type (Esc clears it).
+- **Export is one split button:** "Export CSV" exports the filtered rows; the arrow (or Alt+Down / F4) opens a dark menu with CSV and Excel, filtered or all, and "Visible columns only". Every export still writes the `.meta.txt` file.
+- **A failed load shows "—" and "Not available"** in the key figures (violet), not 0 and not red.
+- New shared components for the following pages: page header, key-figure tile, banner (info / warning / error / check failed), status chip, split button, search box.
+
 ### Changed — Dark controls and design tokens (UI redesign R1a)
 - **Checkboxes, radio buttons, date pickers and links are dark** instead of white Windows controls — in the login window, Settings, Findings, Timeline and both export dialogs. Every control shows hover, pressed, a visible keyboard focus ring and a distinct disabled look.
 - **Dates show as YYYY-MM-DD** in the exception expiry field, whatever the Windows date format is; the calendar drop-down is dark.

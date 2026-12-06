@@ -1,126 +1,98 @@
 <UserControl x:Class="DirHealth.Desktop.Views.DcInventory.DcInventoryView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:comp="clr-namespace:DirHealth.Desktop.Components"
              xmlns:shared="clr-namespace:DirHealth.Desktop.Views.Shared">
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <!-- R1b pilot view: page anatomy of the redesign (design review §3) — PageHeader with actions →
+         KPI row → filter → table. Everything shown is derived from the rows already loaded. -->
+    <Grid Margin="24,20,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <!-- Left panel -->
-        <Border Grid.Column="0"
-                Background="{DynamicResource SurfaceBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,1,0"
-                Padding="16,20,16,16">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <TextBlock Grid.Row="0" Text="Domain Controllers" FontSize="20" FontWeight="Bold"
-                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,16"
-                           TextWrapping="Wrap" />
-
-                <StackPanel Grid.Row="1">
-                    <!-- Total DCs -->
-                    <Border Background="{DynamicResource BackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="6" Padding="12,8" Margin="0,0,0,6">
-                        <StackPanel>
-                            <TextBlock Text="TOTAL DCs" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
-                            <TextBlock Text="{Binding DcCount}" FontSize="24" FontWeight="Black"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- EOL DCs -->
-                    <Border BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,6">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <!-- Q5: EOL DCs are highlighted; both triggers used to set the default, so never -->
-                                <Setter Property="Background" Value="{DynamicResource BackgroundBrush}" />
-                                <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding EolCount}" Value="0">
-                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <StackPanel>
-                            <TextBlock Text="END OF LIFE" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
-                            <TextBlock FontSize="24" FontWeight="Black">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding EolCount}" Value="0">
-                                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                                <TextBlock.Text>
-                                    <Binding Path="EolCount" FallbackValue="0" />
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Global Catalogs -->
-                    <Border Background="{DynamicResource BackgroundBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="6" Padding="12,8" Margin="0,0,0,16">
-                        <StackPanel>
-                            <TextBlock Text="GLOBAL CATALOGS" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
-                            <TextBlock Text="{Binding GcCount}" FontSize="24" FontWeight="Black"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Button Style="{StaticResource PrimaryButton}"
-                            Content="↻  Refresh" Command="{Binding LoadCommand}"
+        <comp:PageHeader x:Name="Header" Grid.Row="0" Title="Domain Controllers"
+                         Subtitle="Domain controllers of this domain, their FSMO roles and whether their OS is still supported"
+                         Meta="{Binding StatusMessage}">
+            <comp:PageHeader.Actions>
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource PrimaryButton}" Content="↻  Refresh" Command="{Binding LoadCommand}"
                             IsEnabled="{Binding IsLoading, Converter={StaticResource InverseBool}}"
-                            HorizontalAlignment="Stretch" Margin="0,0,0,8" />
-
-                    <ProgressBar IsIndeterminate="True" Height="2"
-                                 Background="Transparent" Foreground="{StaticResource AccentBrush}"
-                                 BorderThickness="0"
-                                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
-
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="11"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               TextWrapping="Wrap" Margin="0,8,0,0"
-                               Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibility}}" />
+                            AutomationProperties.Name="Refresh domain controllers" />
+                    <!-- Export: CSV of the filtered rows as the primary action, every format in the menu
+                         (same commands as the table's former "Export ▾" menu, incl. .meta.txt) -->
+                    <comp:SplitButton x:Name="ExportButton" Margin="8,0,0,0" Content="Export CSV"
+                                      DropDownLabel="More export formats"
+                                      Command="{Binding Table.ExportFilteredCommand}"
+                                      ToolTip="{Binding Table.ExportFilteredLabel}">
+                        <comp:SplitButton.ContextMenu>
+                            <ContextMenu Style="{DynamicResource DarkContextMenu}">
+                                <MenuItem Header="{Binding Table.ExportFilteredLabel, Mode=OneWay}" Command="{Binding Table.ExportFilteredCommand}" />
+                                <MenuItem Header="{Binding Table.ExportAllLabel, Mode=OneWay}"      Command="{Binding Table.ExportAllCommand}" />
+                                <Separator />
+                                <MenuItem Header="{Binding Table.ExportXlsxFilteredLabel, Mode=OneWay}" Command="{Binding Table.ExportXlsxFilteredCommand}" />
+                                <MenuItem Header="{Binding Table.ExportXlsxAllLabel, Mode=OneWay}"      Command="{Binding Table.ExportXlsxAllCommand}" />
+                                <Separator />
+                                <MenuItem Header="Visible columns only" IsCheckable="True" StaysOpenOnClick="True"
+                                          IsChecked="{Binding Table.ExportVisibleOnly}" />
+                            </ContextMenu>
+                        </comp:SplitButton.ContextMenu>
+                    </comp:SplitButton>
                 </StackPanel>
-            </Grid>
-        </Border>
+            </comp:PageHeader.Actions>
+        </comp:PageHeader>
 
-        <!-- Right: DC list -->
-        <Grid Grid.Column="1" Margin="24,20,24,20">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2" Margin="0,0,0,8"
+                     Background="Transparent" Foreground="{StaticResource AccentBrush}" BorderThickness="0"
+                     Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
 
+        <!-- KPI row. A failed load shows "not available" (state.failed), never 0. -->
+        <UniformGrid Grid.Row="2" Rows="1" Margin="0,0,0,16">
+            <comp:KpiTile Margin="0,0,12,0" Label="Domain controllers" Value="{Binding DcCount}"
+                          Caption="in this domain" IsUnavailable="{Binding HasError}" />
+            <comp:KpiTile Margin="0,0,12,0" Label="Global catalogs" Value="{Binding GcCount}"
+                          Caption="{Binding DcCount, StringFormat='of {0} DCs'}" IsUnavailable="{Binding HasError}" />
+            <comp:KpiTile Margin="0,0,12,0" Label="FSMO role holders" Value="{Binding FsmoHolderCount}"
+                          Caption="{Binding FsmoRoleCount, StringFormat='{}{0} roles held'}" IsUnavailable="{Binding HasError}" />
+            <!-- an EOL domain controller makes the scan finding High (AdScanner, EolOperatingSystems) -->
+            <comp:KpiTile Label="End-of-life OS" Value="{Binding EolCount}"
+                          Caption="no more security updates" IsUnavailable="{Binding HasError}">
+                <comp:KpiTile.Style>
+                    <Style TargetType="comp:KpiTile" BasedOn="{StaticResource {x:Type comp:KpiTile}}">
+                        <Setter Property="Accent" Value="High" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding EolCount}" Value="0">
+                                <Setter Property="Accent" Value="Ok" />
+                            </DataTrigger>
+                            <!-- nothing loaded yet: no verdict -->
+                            <DataTrigger Binding="{Binding HasLoaded}" Value="False">
+                                <Setter Property="Accent" Value="Neutral" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </comp:KpiTile.Style>
+            </comp:KpiTile>
+        </UniformGrid>
+
+        <comp:SearchBox Grid.Row="3" Width="360" HorizontalAlignment="Left" Margin="0,0,0,10"
+                        Placeholder="Filter by name, OS, FSMO role or DN"
+                        Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+
+        <Grid Grid.Row="4">
             <!-- Not-loaded placeholder -->
-            <TextBlock Grid.RowSpan="2" Text="Click Refresh to load domain controllers."
+            <TextBlock Text="Click Refresh to load domain controllers."
                        Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        Visibility="{Binding ShowPlaceholder, Converter={StaticResource BoolToVisibility}}" />
 
             <!-- Shared empty / error state (S12-1) -->
-            <shared:ListStateOverlay Grid.RowSpan="2" />
+            <shared:ListStateOverlay />
 
-            <!-- Shared table (S14-3): sortable, counter, CSV export, copy menu -->
-            <shared:DataTable Grid.Row="0" Grid.RowSpan="2" DataContext="{Binding Table}" />
+            <!-- Shared table (S14-3): sortable, counter, copy menu; export sits in the page header -->
+            <shared:DataTable DataContext="{Binding Table}" ShowExport="False" />
         </Grid>
     </Grid>
 </UserControl>

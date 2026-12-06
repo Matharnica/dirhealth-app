@@ -5,11 +5,18 @@
     <Application.Resources>
         <ResourceDictionary>
             <!-- Order is a contract (R1a, ThemeTokensTests): theme-independent tokens → theme colours
-                 (ThemeManager replaces this one at its index) → styles that use both. -->
+                 (ThemeManager replaces this one at its index) → styles that use both → shared
+                 composite components (R1b, one file each, after Styles because they use its styles). -->
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Resources/Tokens.xaml" />
                 <ResourceDictionary Source="Resources/Themes/Dark.xaml" />
                 <ResourceDictionary Source="Resources/Styles.xaml" />
+                <ResourceDictionary Source="Resources/Components/PageHeader.xaml" />
+                <ResourceDictionary Source="Resources/Components/KpiTile.xaml" />
+                <ResourceDictionary Source="Resources/Components/Banner.xaml" />
+                <ResourceDictionary Source="Resources/Components/StatusChip.xaml" />
+                <ResourceDictionary Source="Resources/Components/SplitButton.xaml" />
+                <ResourceDictionary Source="Resources/Components/SearchBox.xaml" />
                 <ResourceDictionary Source="Resources/Strings.xaml" />
                 <ResourceDictionary Source="Resources/Icons.xaml" />
             </ResourceDictionary.MergedDictionaries>

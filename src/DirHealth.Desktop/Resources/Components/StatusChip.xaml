@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:comp="clr-namespace:DirHealth.Desktop.Components">
+    <!-- StatusChip (R1b): radius "small", caption size, semibold. Colours per Kind are set by
+         StatusChip.cs from the tone tokens. Fits a 28 px table row. -->
+    <Style TargetType="comp:StatusChip">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment"   Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="comp:StatusChip">
+                    <Border x:Name="PART_Root" CornerRadius="{DynamicResource RadiusSmall}" Padding="7,1,7,2">
+                        <TextBlock x:Name="PART_Text" FontFamily="{DynamicResource FontFamilyUi}"
+                                   FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

@@ -1,0 +1,43 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:comp="clr-namespace:DirHealth.Desktop.Components">
+    <!-- Banner (R1b): stripe + symbol in the kind's accent, background from the Banner* tokens
+         (set by Banner.cs). Title and detail in text.primary wrap; the action button sits right and
+         keeps its size. -->
+    <Style TargetType="comp:Banner">
+        <Setter Property="Margin" Value="0,0,0,12" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="comp:Banner">
+                    <Border x:Name="PART_Root" CornerRadius="{DynamicResource RadiusControl}" Padding="10,8,12,8">
+                        <DockPanel>
+                            <Border x:Name="PART_Bar" DockPanel.Dock="Left" Width="4" CornerRadius="2" Margin="0,0,10,0" />
+                            <TextBlock x:Name="PART_Icon" DockPanel.Dock="Left" Width="16" Margin="0,0,8,0"
+                                       FontFamily="{DynamicResource FontFamilyUi}" FontSize="{DynamicResource FontSizeHeading}"
+                                       FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Top" />
+                            <Button x:Name="Action" DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                                    Style="{DynamicResource SecondaryButton}" Padding="12,4"
+                                    Content="{TemplateBinding ActionContent}" Command="{TemplateBinding ActionCommand}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{TemplateBinding Title}" TextWrapping="Wrap" Style="{DynamicResource TextBodyStrong}" />
+                                <TextBlock x:Name="Detail" Text="{TemplateBinding Detail}" TextWrapping="Wrap"
+                                           Margin="0,2,0,0" Style="{DynamicResource TextBody}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="ActionContent" Value="{x:Null}">
+                            <Setter TargetName="Action" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Detail" Value="">
+                            <Setter TargetName="Detail" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Detail" Value="{x:Null}">
+                            <Setter TargetName="Detail" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

@@ -95,6 +95,10 @@ public partial class UiPreviewTests
         yield return ("00-gallery-states", LabelW + CellW * GalleryStates.Length + 32, null, BuildStateGallery);
         yield return ("00-gallery-tokens-1280", 1280, null, BuildTokenGallery);
         yield return ("00-gallery-long-text-1100x700", 1100, 700, BuildLongTextPanel);
+        // R1b composite components (UiGalleryComponents.cs)
+        yield return ("00-gallery-components-states", ComponentStateGalleryWidth, null, BuildComponentStateGallery);
+        yield return ("00-gallery-components-variants-1280", 1280, null, BuildComponentVariantGallery);
+        yield return ("00-gallery-components-long-text-1100x700", 1100, 700, BuildComponentLongText);
         yield return ("00-dialog-report-export-1100x700", 1100, 700, () => DialogOnBackdrop(new ReportExportDialog()));
         yield return ("00-dialog-user-export-1100x700", 1100, 700, () => DialogOnBackdrop(new UserExportDialog(37, 1250)));
     }

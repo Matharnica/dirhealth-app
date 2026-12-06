@@ -15,6 +15,14 @@ public partial class DataTable : UserControl
     private static readonly FontFamily Mono = new("Consolas");
     private static readonly IValueConverter YesNo = new YesNoConverter();
 
+    /// <summary>False when the hosting view offers the export itself (R1b: SplitButton in the page
+    /// header) — hides the table's own "Export ▾" button. Default true: every other view unchanged.</summary>
+    public static readonly DependencyProperty ShowExportProperty =
+        DependencyProperty.Register(nameof(ShowExport), typeof(bool), typeof(DataTable),
+            new PropertyMetadata(true, (d, e) => ((DataTable)d).ExportButton.Visibility = (bool)e.NewValue ? Visibility.Visible : Visibility.Collapsed));
+
+    public bool ShowExport { get => (bool)GetValue(ShowExportProperty); set => SetValue(ShowExportProperty, value); }
+
     public DataTable()
     {
         InitializeComponent();
