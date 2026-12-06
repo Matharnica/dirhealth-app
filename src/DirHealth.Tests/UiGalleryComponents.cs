@@ -3,6 +3,8 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using CommunityToolkit.Mvvm.Input;
 using DirHealth.Desktop.Components;
+// "Banner" alone is the token-gallery helper method in UiGalleryPreview.cs
+using ComponentBanner = DirHealth.Desktop.Components.Banner;
 using Xunit;
 
 namespace DirHealth.Tests;
@@ -60,13 +62,13 @@ public partial class UiPreviewTests
             Layout(root, 1100, 700);
             Flush();
             Layout(root, 1100, 700);
-            foreach (var c in Descendants(root).OfType<Control>().Where(c => c is PageHeader or KpiTile or Banner or StatusChip or SplitButton or SearchBox))
+            foreach (var c in Descendants(root).OfType<Control>().Where(c => c is PageHeader or KpiTile or ComponentBanner or StatusChip or SplitButton or SearchBox))
             {
                 checkedCount++;
                 var r = c.TransformToAncestor(root).TransformBounds(new Rect(0, 0, c.ActualWidth, c.ActualHeight));
                 if (r.Right > 1100.5 || r.Width < 1) problems.Add($"{c.GetType().Name}: right edge {r.Right:0}, width {r.Width:0}");
             }
-            foreach (var banner in Descendants(root).OfType<Banner>())
+            foreach (var banner in Descendants(root).OfType<ComponentBanner>())
                 if (banner.ActualHeight < 50) problems.Add($"Banner did not wrap (height {banner.ActualHeight:0})");
             foreach (var header in Descendants(root).OfType<PageHeader>())
             {
@@ -187,10 +189,10 @@ public partial class UiPreviewTests
 
         // Banner kinds
         var banners = new StackPanel();
-        banners.Children.Add(new Banner { Kind = BannerKind.Info,  Title = "2 rules are excepted for this object.", Detail = "Excepted findings stay visible but greyed out." });
-        banners.Children.Add(new Banner { Kind = BannerKind.Warn,  Title = "Results are from a cached scan (3 days old).", ActionContent = "Run scan", ActionCommand = new RelayCommand(() => { }) });
-        banners.Children.Add(new Banner { Kind = BannerKind.Error, Title = "LDAP server dc01.contoso.local is not reachable.", Detail = "Check the network connection and the credentials in Settings." });
-        banners.Children.Add(new Banner { Kind = BannerKind.Failed, Title = "1 check could not run (DH-USR-003, LDAP timeout).", Detail = "Not a finding — the score may be lower than shown.", ActionContent = "View failed checks", ActionCommand = new RelayCommand(() => { }) });
+        banners.Children.Add(new ComponentBanner { Kind = BannerKind.Info,  Title = "2 rules are excepted for this object.", Detail = "Excepted findings stay visible but greyed out." });
+        banners.Children.Add(new ComponentBanner { Kind = BannerKind.Warn,  Title = "Results are from a cached scan (3 days old).", ActionContent = "Run scan", ActionCommand = new RelayCommand(() => { }) });
+        banners.Children.Add(new ComponentBanner { Kind = BannerKind.Error, Title = "LDAP server dc01.contoso.local is not reachable.", Detail = "Check the network connection and the credentials in Settings." });
+        banners.Children.Add(new ComponentBanner { Kind = BannerKind.Failed, Title = "1 check could not run (DH-USR-003, LDAP timeout).", Detail = "Not a finding — the score may be lower than shown.", ActionContent = "View failed checks", ActionCommand = new RelayCommand(() => { }) });
         root.Children.Add(Row(Caption("Banner (info · warn · error · failed)", 11), banners));
 
         // StatusChip kinds
@@ -217,7 +219,7 @@ public partial class UiPreviewTests
             "Data from the scan of 2026-12-06 09:14 — 17 domain controllers in 4 sites, 3 of them on an end-of-life operating system",
             "Export the complete inventory (CSV)"));
 
-        panel.Children.Add(new Banner
+        panel.Children.Add(new ComponentBanner
         {
             Kind = BannerKind.Failed,
             Title = "3 checks could not run because the LDAP query against dc01.contoso.local timed out after 120 seconds — DH-USR-003, DH-CMP-007, DH-DOM-011",
