@@ -628,7 +628,10 @@ public partial class UiPreviewTests(ITestOutputHelper output)
         var quality = new DataQualityViewModel(null!) { TotalUsers = d.Totals.Users, Attributes = d.Quality, StatusMessage = $"{d.Totals.Users} user account(s) analysed" };
 
         var main = new MainViewModel(dashboard, findings, settings, adSearch, computerBrowser, userBrowser, ouBrowser,
-            groupManager, passwordReport, domainAdmins, dcInventory, privileged, trusts, timeline, gpos, quality);
+            groupManager, passwordReport, domainAdmins, dcInventory, privileged, trusts, timeline, gpos, quality)
+        {
+            AppVersion = PreviewVersion,   // R2/N1: the test host's own version (15.0.0) would show otherwise
+        };
 
         // the scan result, set the way RunScanAsync sets it (MainViewModel forwards it to Findings)
         dashboard.Checks              = d.Checks;

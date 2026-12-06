@@ -1,8 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
 using System.Windows;
+using DirHealth.Desktop.Core.AD;
 using DirHealth.Desktop.Core.AD.Models;
 using DirHealth.Desktop.Core.Services;
 
@@ -47,12 +49,53 @@ public partial class MainViewModel : BaseViewModel
     private long    _updateFileSize;
     private string? _updateExpectedSha256;
 
-    public string AppVersion      { get; } = UpdateChecker.GetCurrentVersion();
+    /// <summary>Title bar version. init: the UI previews pin it (a test host would show its own version).</summary>
+    public string AppVersion      { get; init; } = UpdateChecker.GetCurrentVersion();
     /// <summary>Sidebar badge: open (not acknowledged) findings only — S9-8, A6 fixed in S14-6.</summary>
     public int    FindingsCount   => Findings.OpenFindingsCount;
     public string CurrentViewName => _currentView?.GetType().Name ?? "";
 
     partial void OnCurrentViewChanged(BaseViewModel value) => OnPropertyChanged(nameof(CurrentViewName));
+
+    // ── Shell (R2, design review §3.2) ─────────────────────────────────────────
+    // Title bar: domain + data freshness, global search (Ctrl+K), global "Run scan".
+    // Status bar: what is happening now (left) and how long ago the data was read (right).
+
+    /// <summary>Text of the search box in the title bar; Enter runs it in AD Search.</summary>
+    [ObservableProperty] private string _globalSearchText = "";
+
+    /// <summary>A scan is running — the title bar's "Run scan" is disabled and says so.</summary>
+    public bool   IsScanning   => Dashboard.IsBusy;
+    public string RunScanLabel => IsScanning ? "Scanning…" : "Run scan";
+
+    /// <summary>Title bar: "Data from 2026-12-06 14:03" (ISO, like the reports) or "No scan yet".</summary>
+    public string DataFromText => DataFrom(Dashboard.LastScanTime);
+
+    /// <summary>Status bar, left: the dashboard's status, without repeating the scan time the title bar shows.</summary>
+    public string ShellStatus  => ShellStatusFor(Dashboard.StatusMessage, Dashboard.FindingsCount);
+
+    /// <summary>LastScanTime is stored as "dd.MM.yyyy HH:mm:ss" (ScanCache format); shown as ISO date.</summary>
+    internal static string DataFrom(string? lastScanTime)
+    {
+        if (string.IsNullOrWhiteSpace(lastScanTime) || lastScanTime == "Never") return "No scan yet";
+        return DateTime.TryParseExact(lastScanTime, "dd.MM.yyyy HH:mm:ss", CultureInfo.InvariantCulture,
+                                      DateTimeStyles.None, out var at)
+            ? $"Data from {at.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}"
+            : $"Data from {lastScanTime}";
+    }
+
+    /// <summary>
+    /// The dashboard reports cached results as "Last scan: &lt;time&gt; — N finding(s)"; the time is
+    /// already in the title bar, so the status bar says what it means instead. Anything else
+    /// (scanning, complete, failed) passes through unchanged.
+    /// </summary>
+    internal static string ShellStatusFor(string? status, int findingsCount)
+    {
+        if (string.IsNullOrWhiteSpace(status)) return "Ready";
+        return status.StartsWith("Last scan:", StringComparison.Ordinal)
+            ? $"Showing cached results — {findingsCount} finding(s). Run a scan for live data."
+            : status;
+    }
 
     public MainViewModel(
         DashboardViewModel dashboard,
@@ -96,6 +139,26 @@ public partial class MainViewModel : BaseViewModel
                 Findings.LoadFindings(Dashboard.Findings, Dashboard.ComplianceScore);
             if (e.PropertyName == nameof(DashboardViewModel.ComplianceScore))
                 Findings.Score = Dashboard.ComplianceScore;
+        };
+
+        // R2: the shell mirrors the dashboard's scan state (title bar, status bar, global Run scan)
+        Dashboard.PropertyChanged += (_, e) =>
+        {
+            switch (e.PropertyName)
+            {
+                case nameof(DashboardViewModel.IsBusy):
+                    OnPropertyChanged(nameof(IsScanning));
+                    OnPropertyChanged(nameof(RunScanLabel));
+                    RunScanCommand.NotifyCanExecuteChanged();
+                    break;
+                case nameof(DashboardViewModel.LastScanTime):
+                    OnPropertyChanged(nameof(DataFromText));
+                    break;
+                case nameof(DashboardViewModel.StatusMessage):
+                case nameof(DashboardViewModel.FindingsCount):
+                    OnPropertyChanged(nameof(ShellStatus));
+                    break;
+            }
         };
 
         Findings.PropertyChanged += (_, e) =>
@@ -260,6 +323,33 @@ public partial class MainViewModel : BaseViewModel
     {
         CurrentView = DataQuality;
         await DataQuality.LoadAsync();
+    }
+
+    /// <summary>
+    /// Global "Run scan" (title bar, F5): runs the dashboard's own scan command — the scan logic
+    /// stays in DashboardViewModel. Disabled while a scan runs, wherever it was started.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanRunScan))]
+    public Task RunScanAsync() => Dashboard.RunScanCommand.ExecuteAsync(null);
+
+    private bool CanRunScan() => !Dashboard.IsBusy;
+
+    /// <summary>
+    /// Global search (title bar, Ctrl+K then Enter): opens AD Search and runs the term there with
+    /// the existing search logic. Always the name search (prefixes user:/group:/computer:/ou: work) —
+    /// a term from the title bar is never passed on as a raw LDAP filter, even if AD Search was
+    /// left in LDAP mode. An empty box just opens AD Search.
+    /// </summary>
+    [RelayCommand]
+    public async Task GlobalSearchAsync()
+    {
+        var term = GlobalSearchText.Trim();
+        CurrentView = AdSearch;
+        if (term.Length == 0) return;
+        AdSearch.SelectedMode = AdSearch.Modes.First(m => m.Mode == SearchMode.Name);
+        AdSearch.Query        = term;
+        GlobalSearchText      = "";
+        await AdSearch.SearchCommand.ExecuteAsync(null);
     }
 
     [RelayCommand]
