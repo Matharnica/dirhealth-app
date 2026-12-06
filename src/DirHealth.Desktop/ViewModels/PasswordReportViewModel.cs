@@ -94,7 +94,7 @@ public partial class PasswordReportViewModel : ListBrowserViewModel
         {
             var users = await _load(WithinDays);
             Table.SetRows(users);
-            StatusMessage = $"{users.Count} user(s) in the report: {ExpiredCount} expired, {ExpiringCount} expiring within {WithinDays} days.";
+            StatusMessage = $"{Core.Export.Reports.ReportText.Count(users.Count, "user")} in the report: {ExpiredCount} expired, {ExpiringCount} expiring within {WithinDays} days.";
             EndLoad();
         }
         catch (Exception ex) { SetError(ex.Message); }

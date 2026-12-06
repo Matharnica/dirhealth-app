@@ -80,7 +80,7 @@ public partial class GpoBrowserViewModel : BaseViewModel
             Gpos = await _scanner.GetAllGposAsync();
             StatusMessage = Gpos.Count == 0
                 ? "No group policy objects found."
-                : $"{Gpos.Count} GPO(s) — {OrphanedCount} orphaned";
+                : $"{Core.Export.Reports.ReportText.Count(Gpos.Count, "GPO")} — {OrphanedCount} orphaned";
         }
         catch (Exception ex)
         {

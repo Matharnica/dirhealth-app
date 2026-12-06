@@ -1,6 +1,5 @@
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Reflection;
 using System.Text.Json;
 
 namespace DirHealth.Desktop.Core.Services;
@@ -96,12 +95,11 @@ public class UpdateChecker
         }
     }
 
-    public static string GetCurrentVersion() =>
-        (Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly())
-            .GetName().Version?.ToString(3) ?? "1.0.0";
+    /// <summary>The installed version — <see cref="AppInfo.Version"/>, the app's one version source (polish P2).</summary>
+    public static string GetCurrentVersion() => AppInfo.Version;
 
     private static bool IsNewer(string latest, string current) =>
         Version.TryParse(latest, out var l) &&
-        Version.TryParse(current, out var c) &&
+        AppInfo.Comparable(current) is { } c &&
         l > c;
 }

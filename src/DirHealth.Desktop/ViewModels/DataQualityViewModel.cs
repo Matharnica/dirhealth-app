@@ -61,7 +61,7 @@ public partial class DataQualityViewModel : BaseViewModel
             ExportCsvCommand.NotifyCanExecuteChanged();
             StatusMessage = result.TotalUsers == 0
                 ? "No user accounts found."
-                : $"{result.TotalUsers} user account(s) analysed";
+                : $"{Core.Export.Reports.ReportText.Count(result.TotalUsers, "user account")} analysed";
         }
         catch (Exception ex)
         {
@@ -109,9 +109,15 @@ public sealed record DataQualityRow(AdAttributeCompleteness Item, DataQualityLev
     public string CountLabel    => Item.CountLabel;
     public string PercentLabel  => Item.PercentLabel;
     public double Percent       => Item.Percent;
-    public string LevelText     => Level switch
+    /// <summary>
+    /// What the fill rate means, in words that are not severities (polish P2, re-review NM2): "Low" read
+    /// like the finding severity Low. The colour by threshold stays (Sparse = warn, Good = ok).
+    /// </summary>
+    public string LevelText     => TextOf(Level);
+
+    public static string TextOf(DataQualityLevel level) => level switch
     {
-        DataQualityLevel.Low  => "Low",
+        DataQualityLevel.Low  => "Sparse",
         DataQualityLevel.Good => "Good",
         _                     => "Partial",
     };

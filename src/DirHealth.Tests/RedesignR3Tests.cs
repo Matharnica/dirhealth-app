@@ -212,7 +212,7 @@ public class RedesignR3Tests
             Assert.Equal("Hide checks", vm.FailedChecksActionText);
             Assert.True(vm.ShowFailedCheckDetails);
             Assert.Equal("DH-USR-003", Assert.Single(vm.FailedChecks).RuleId);
-            Assert.StartsWith("They found nothing", vm.FailedChecksDetail);
+            Assert.StartsWith("Their issues are missing", vm.FailedChecksDetail);   // polish P2: reworded banner
 
             vm.Findings = [F("A", FindingSeverity.High, 2), F("B", FindingSeverity.High, 1, acknowledged: true), F("C", FindingSeverity.Low, 1)];
             Assert.Equal(["Critical", "High", "Medium", "Low"], vm.SeverityTiles.Select(t => t.Severity));

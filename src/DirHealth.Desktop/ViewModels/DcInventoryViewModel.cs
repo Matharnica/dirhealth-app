@@ -68,8 +68,8 @@ public partial class DcInventoryViewModel : ListBrowserViewModel
         {
             DomainControllers = await _scanner.GetAllDomainControllersAsync();
             StatusMessage = EolCount > 0
-                ? $"{DcCount} DC(s) — {EolCount} on end-of-life OS"
-                : $"{DcCount} domain controller(s) found";
+                ? $"{Core.Export.Reports.ReportText.Count(DcCount, "DC")} — {EolCount} on end-of-life OS"
+                : $"{Core.Export.Reports.ReportText.Count(DcCount, "domain controller")} found";
             EndLoad();
         }
         catch (Exception ex) { SetError($"Error: {ex.Message}"); }

@@ -292,7 +292,8 @@ public sealed class RedesignR4Tests : IDisposable
 
             var texts = Find<TextBlock>(view).Where(t => Visible(t, view) && t.ActualHeight > 0).ToList();
             int Count(string s) => texts.Count(t => t.Text == s);
-            string[] sections = ["WHY IT MATTERS", "AFFECTED OBJECTS", "EXCEPTION FOR THE SELECTED OBJECT", "HOW TO FIX",
+            // polish P2: the exception form is folded away until "Add exception…" (PolishContentTests)
+            string[] sections = ["WHY IT MATTERS", "AFFECTED OBJECTS", "HOW TO FIX",
                                  "FIX (POWERSHELL)", "RISK AND UNDO", "UNDO", "REFERENCES"];
             foreach (var s in sections.Append(rule.What).Append(rule.Why).Append(rule.HowToFix))
                 if (Count(s) != 1) problems.Add($"'{s}' shown {Count(s)}×, expected once");

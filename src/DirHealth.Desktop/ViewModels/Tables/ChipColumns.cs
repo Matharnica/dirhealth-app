@@ -36,12 +36,13 @@ public static class ChipColumns
 /// <summary>
 /// The chip mappings of the list views (R5). Pure functions, tested in RedesignR5Tests. Colour only
 /// says how notable a value is; the text always says what it is (never colour alone).
+/// Chips only for deviations (polish P2, re-review NM1): the normal state of a column (enabled account,
+/// active GPO) returns null and shows as plain text, so colour in a table always means "look here".
 /// </summary>
 public static class CellChips
 {
-    /// <summary>Enabled / disabled account: disabled is notable (warn), enabled stays neutral.</summary>
-    public static CellChip Enabled(bool enabled) =>
-        enabled ? new("Enabled", Tone.Neutral) : new("Disabled", Tone.Warn);
+    /// <summary>Disabled account: notable (warn). Enabled is the normal state — plain "Yes", no chip.</summary>
+    public static CellChip? Enabled(bool enabled) => enabled ? null : new("Disabled", Tone.Warn);
 
     /// <summary>End-of-life OS: no more security updates (the scan rates it High); otherwise plain "No".</summary>
     public static CellChip? EndOfLife(bool eol) => eol ? new("End of life", Tone.High) : null;
@@ -75,12 +76,12 @@ public static class CellChips
         _                           => null,
     };
 
-    /// <summary>GPO status: orphaned = linked nowhere (warn), disabled = neutral, active = ok.</summary>
+    /// <summary>GPO status: orphaned = linked nowhere (warn), disabled = neutral; active is the normal
+    /// state and stays plain text (polish P2).</summary>
     public static CellChip? GpoStatus(string status) => status switch
     {
         "Orphaned" => new("Orphaned", Tone.Warn),
         "Disabled" => new("Disabled", Tone.Neutral),
-        "Active"   => new("Active", Tone.Ok),
         _          => null,
     };
 

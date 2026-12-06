@@ -62,6 +62,7 @@
                               RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding Finding}"
                     IsEnabled="{Binding CanOpen, Mode=OneWay}"
+                    ToolTip="{Binding ToolTipText, Mode=OneWay}" ToolTipService.ShowOnDisabled="True"
                     AutomationProperties.Name="{Binding Title, Mode=OneWay}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -338,7 +339,7 @@
                                                               RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding Finding}"
                                                     ToolTip="{Binding ToolTipText, Mode=OneWay}"
-                                                    AutomationProperties.Name="{Binding Finding.Title, Mode=OneWay}">
+                                                    AutomationProperties.Name="{Binding Title, Mode=OneWay}">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="72" />
@@ -349,7 +350,7 @@
                                                     <comp:StatusChip Text="{Binding SeverityText, Mode=OneWay}" Kind="{Binding SeverityTone, Mode=OneWay}"
                                                                      HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,1,0,0" />
                                                     <!-- title: two lines at most, full text in the tooltip -->
-                                                    <TextBlock Grid.Column="1" Text="{Binding Finding.Title, Mode=OneWay}" Margin="8,0,12,0"
+                                                    <TextBlock Grid.Column="1" Text="{Binding Title, Mode=OneWay}" Margin="8,0,12,0"
                                                                Style="{StaticResource TextBody}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                                                LineHeight="18" LineStackingStrategy="BlockLineHeight" MaxHeight="36" />
                                                     <TextBlock Grid.Column="2" Text="{Binding ObjectsText, Mode=OneWay}" Style="{StaticResource TextCaption}"

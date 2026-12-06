@@ -576,7 +576,7 @@ public sealed class ReportPdfRenderer
         $"DirHealth {ShortVersion(m.ToolVersion)} · {m.Domain} · created {m.CreatedLocal}" + (m.Redacted ? " · names redacted" : "");
 
     /// <summary>"2.9.0+2692a5c…" → "2.9.0" for footers; the full build id stays in the .meta.txt next to the file.</summary>
-    internal static string ShortVersion(string version) => version.Split('+')[0];
+    internal static string ShortVersion(string version) => AppInfo.Display(version);
 
     /// <summary>Right footer text; drawn in the second pass once the total is known.</summary>
     public static string PageLabel(int n, int total) => $"Page {n} of {total}";

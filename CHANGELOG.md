@@ -8,6 +8,14 @@ All notable changes to DirHealth are documented here.
 
 > Sprints 13–23 ship together as **3.0.0** once the live test against a real domain is done (major version: the score changes without any change in your AD, and old acknowledgements no longer hide findings).
 
+### Changed — Polish before the launch
+- **Responsive list/detail and compact KPI rows on small windows.**
+- **One version everywhere:** the title bar, Settings (Updates and About), the update check, export `.meta.txt` files and PDF footers all show the same DirHealth version. Settings could show a different number before.
+- **One name per finding:** outside the finding card (dashboard "Fix first", changes since last scan, "Affected by Findings" in user details and AD Search) findings use their short title; the full title is in the tooltip.
+- **Failed checks are mentioned once** on the dashboard, in the banner with a clearer sentence — no longer also under the score and in the status bar. Counts read "1 check", "3 DCs", "25 results" instead of "check(s)".
+- **Colour only where something stands out:** tables show "Disabled", "Orphaned", "Expired" and similar as chips; enabled accounts and active GPOs are plain text. Data quality says "Sparse" instead of "Low", so it no longer reads like a finding severity.
+- **Finding card:** the affected-objects table is as tall as its rows (up to 10, then it scrolls), "How to fix" follows the objects directly, and the exception form opens only with "Add exception…".
+
 ### Changed — Lists, details, login and settings redesigned (UI redesign R5–R7)
 - **All list views share one layout:** a page header with the data state, Refresh and a single Export button, a row of key figures, a search box and status chips in the tables. Every export stays (CSV/Excel filtered or all, all user attributes, password PDF, data quality CSV, group members), each with its `.meta.txt`.
 - **Password expiry** shows expired passwords apart from expiring ones; **Domain Admins** shows a neutral hint instead of a red alarm; **organizational units** are shown as a tree; **data quality** is sorted by the biggest gap.

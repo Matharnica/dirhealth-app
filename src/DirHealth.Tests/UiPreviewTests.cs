@@ -504,7 +504,7 @@ public partial class UiPreviewTests(ITestOutputHelper output)
             m.AdSearch.Query = "richter";
             m.AdSearch.Table.SetRows(d.SearchResults);
             m.AdSearch.HasSearched = true;
-            m.AdSearch.StatusMessage = $"{d.SearchResults.Count} result(s) found.";
+            m.AdSearch.StatusMessage = $"{DirHealth.Desktop.Core.Export.Reports.ReportText.Count(d.SearchResults.Count, "result")} found.";
             m.AdSearch.DetailKind = SearchDetailKind.User;
             m.AdSearch.UserDetail!.LoadAsync(d.Featured).GetAwaiter().GetResult();
             FillGroups(m.AdSearch.UserDetail, d);
@@ -706,23 +706,21 @@ public partial class UiPreviewTests(ITestOutputHelper output)
 
         var domainAdmins = new DomainAdminsViewModel(null!)
         {
-            Group = d.DomainAdmins, StatusMessage = $"{d.DomainAdmins.Members.Count} member(s) in {d.DomainAdmins.Name}",
+            Group = d.DomainAdmins, StatusMessage = $"{DirHealth.Desktop.Core.Export.Reports.ReportText.Count(d.DomainAdmins.Members.Count, "member")} in {d.DomainAdmins.Name}",
         };
         var dcInventory = new DcInventoryViewModel(null!) { DomainControllers = d.Dcs, HasLoaded = true };
-        dcInventory.StatusMessage = $"{dcInventory.DcCount} DC(s) — {dcInventory.EolCount} on end-of-life OS";
+        dcInventory.StatusMessage = $"{DirHealth.Desktop.Core.Export.Reports.ReportText.Count(dcInventory.DcCount, "DC")} — {dcInventory.EolCount} on end-of-life OS";
         var privileged = new PrivilegedGroupsViewModel(null!) { Groups = d.Privileged };
         privileged.StatusMessage = $"{d.Privileged.Count} privileged groups · {privileged.TotalMembers} total members";
-        var trusts = new DomainTrustViewModel(null!) { Trusts = d.Trusts, HasLoaded = true, StatusMessage = $"{d.Trusts.Count} trust(s) found" };
-        var timeline = new TimelineViewModel(null!) { Changes = d.Changes, HasLoaded = true, StatusMessage = $"{d.Changes.Count} change(s) in the last 30 days" };
+        var trusts = new DomainTrustViewModel(null!) { Trusts = d.Trusts, HasLoaded = true, StatusMessage = $"{DirHealth.Desktop.Core.Export.Reports.ReportText.Count(d.Trusts.Count, "trust")} found" };
+        var timeline = new TimelineViewModel(null!) { Changes = d.Changes, HasLoaded = true, StatusMessage = $"{DirHealth.Desktop.Core.Export.Reports.ReportText.Count(d.Changes.Count, "change")} in the last 30 days" };
         var gpos = new GpoBrowserViewModel(null!) { Gpos = d.Gpos };
-        gpos.StatusMessage = $"{gpos.GpoCount} GPO(s) — {gpos.OrphanedCount} orphaned";
-        var quality = new DataQualityViewModel(null!) { TotalUsers = d.Totals.Users, Attributes = d.Quality, StatusMessage = $"{d.Totals.Users} user account(s) analysed" };
+        gpos.StatusMessage = $"{DirHealth.Desktop.Core.Export.Reports.ReportText.Count(gpos.GpoCount, "GPO")} — {gpos.OrphanedCount} orphaned";
+        var quality = new DataQualityViewModel(null!) { TotalUsers = d.Totals.Users, Attributes = d.Quality, StatusMessage = $"{DirHealth.Desktop.Core.Export.Reports.ReportText.Count(d.Totals.Users, "user account")} analysed" };
 
         var main = new MainViewModel(dashboard, findings, settings, adSearch, computerBrowser, userBrowser, ouBrowser,
-            groupManager, passwordReport, domainAdmins, dcInventory, privileged, trusts, timeline, gpos, quality)
-        {
-            AppVersion = PreviewVersion,   // R2/N1: the test host's own version (15.0.0) would show otherwise
-        };
+            groupManager, passwordReport, domainAdmins, dcInventory, privileged, trusts, timeline, gpos, quality);
+        // polish P2/NH2: no pinned preview version — title bar and Settings both show AppInfo.Version
 
         // the scan result, set the way RunScanAsync sets it (MainViewModel forwards it to Findings)
         dashboard.Checks              = d.Checks;
@@ -742,7 +740,7 @@ public partial class UiPreviewTests(ITestOutputHelper output)
             ChangedFindings  = [new ScanChange(d.Findings[2], +4), new ScanChange(d.Findings[6], -3)],
         };
         dashboard.HasDiff       = true;
-        dashboard.StatusMessage = $"Scan complete — {d.Findings.Count} finding(s), {dashboard.FailedChecks.Count} check(s) failed";
+        dashboard.StatusMessage = $"Scan complete — {DirHealth.Desktop.Core.Export.Reports.ReportText.Count(d.Findings.Count, "finding")}";   // polish P2: failed checks only in the banner
         return new PreviewApp(main);
     }
 
