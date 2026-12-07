@@ -17,7 +17,7 @@ All notable changes to DirHealth are documented here.
 - **Finding card:** the affected-objects table is as tall as its rows (up to 10, then it scrolls), "How to fix" follows the objects directly, and the exception form opens only with "Add exception…".
 - **First start fits the screen:** the window opens at most at 90 % of the work area (1366×768 at 125 % no longer puts the status bar under the taskbar); a saved size larger than the screen is fitted too.
 - **Small fixes:** the key figures "Pwd never expires" (Users) and "Expiring < 14 d" (Password expiry) are no longer cut at 960 px, the cached-results status and the password-expiry notice use real plurals instead of "(s)", the date field of exceptions shows and accepts `yyyy-MM-dd` also while you type, and event log levels are coloured on non-English Windows servers too (the "Error/Warning/Information" filter works there as well).
-- **Build:** GitHub Actions moved to their current Node 24 releases (pinned by commit).
+- **Build:** GitHub Actions moved to their current Node 24 releases (pinned by commit); the Inno Setup action stays on v1.2.4 (v1.3.0 fails the installer build).
 
 ### Changed — Lists, details, login and settings redesigned (UI redesign R5–R7)
 - **All list views share one layout:** a page header with the data state, Refresh and a single Export button, a row of key figures, a search box and status chips in the tables. Every export stays (CSV/Excel filtered or all, all user attributes, password PDF, data quality CSV, group members), each with its `.meta.txt`.
