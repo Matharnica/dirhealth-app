@@ -16,7 +16,7 @@ All notable changes to DirHealth are documented here.
 - **Colour only where something stands out:** tables show "Disabled", "Orphaned", "Expired" and similar as chips; enabled accounts and active GPOs are plain text. Data quality says "Sparse" instead of "Low", so it no longer reads like a finding severity.
 - **Finding card:** the affected-objects table is as tall as its rows (up to 10, then it scrolls), "How to fix" follows the objects directly, and the exception form opens only with "Add exception…".
 - **First start fits the screen:** the window opens at most at 90 % of the work area (1366×768 at 125 % no longer puts the status bar under the taskbar); a saved size larger than the screen is fitted too.
-- **Small fixes:** the Users key figure reads "Pwd never expires" (no longer cut at 960 px), the cached-results status and the password-expiry notice use real plurals instead of "(s)", the date field of exceptions shows and accepts `yyyy-MM-dd` also while you type, and event log levels are coloured on non-English Windows servers too (the "Error/Warning/Information" filter works there as well).
+- **Small fixes:** the key figures "Pwd never expires" (Users) and "Expiring < 14 d" (Password expiry) are no longer cut at 960 px, the cached-results status and the password-expiry notice use real plurals instead of "(s)", the date field of exceptions shows and accepts `yyyy-MM-dd` also while you type, and event log levels are coloured on non-English Windows servers too (the "Error/Warning/Information" filter works there as well).
 - **Build:** GitHub Actions moved to their current Node 24 releases (pinned by commit).
 
 ### Changed — Lists, details, login and settings redesigned (UI redesign R5–R7)

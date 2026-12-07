@@ -190,10 +190,13 @@ public sealed class PolishBacklogTests
             try
             {
                 ViewSmokeTests.EnsureResources();
-                var dp = new DatePicker();
-                RedesignR7Tests.Laid(dp, 160, 32);
+                // inside a host, like in a view: the implicit style (and so the template) applies there
+                var dp   = new DatePicker();
+                var host = new Border { Child = dp };
+                RedesignR7Tests.Laid(host, 160, 32);
+                Assert.NotNull(dp.Template);
                 dp.SelectedDate = new DateTime(2027, 1, 31);
-                RedesignR7Tests.Laid(dp, 160, 32);
+                RedesignR7Tests.Laid(host, 160, 32);
 
                 // the editable text (what the field shows under focus) and the read-only copy are the same
                 var box = (DatePickerTextBox)dp.Template.FindName("PART_TextBox", dp);
@@ -246,7 +249,7 @@ public sealed class PolishBacklogTests
         var wmi = File.ReadAllText(Path.Combine(root, "Core", "AD", "AdWmiClient.cs"));
         Assert.Contains("SELECT TimeGenerated, Type, EventType, SourceName, Message FROM Win32_NTLogEvent", wmi);
         Assert.Contains("\" AND EventType=1\"", wmi);
-        Assert.DoesNotContain("Type='", wmi);   // the localized Type text is no filter any more
+        Assert.DoesNotContain("AND Type=", wmi);   // the localized Type text is no filter any more
     }
 }
 
