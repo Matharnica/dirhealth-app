@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using DirHealth.Desktop.Core.AD;
 using DirHealth.Desktop.Core.AD.Checks;
 using DirHealth.Desktop.Core.AD.Models;
+using DirHealth.Desktop.Core.Export.Reports;
 using DirHealth.Desktop.ViewModels.Tables;
 
 namespace DirHealth.Desktop.ViewModels;
@@ -123,7 +124,7 @@ public partial class UserBrowserViewModel : ListBrowserViewModel
     {
         int unreadable = users.Count(u => u.PasswordExpiryState == CheckLogic.PasswordExpiryState.Unreadable);
         return unreadable == 0 ? null :
-            $"Password expiry could not be read for {unreadable} of {users.Count} user(s) — shown as \"{AdUser.UnreadableExpiryText}\". " +
+            $"Password expiry could not be read for {unreadable} of {ReportText.Count(users.Count, "user")} — shown as \"{AdUser.UnreadableExpiryText}\". " +
             "Check the read permissions of the scan account.";
     }
 

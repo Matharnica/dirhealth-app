@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Windows;
 using DirHealth.Desktop.Core.AD;
 using DirHealth.Desktop.Core.AD.Models;
+using DirHealth.Desktop.Core.Export.Reports;
 using DirHealth.Desktop.Core.Services;
 
 namespace DirHealth.Desktop.ViewModels;
@@ -94,7 +95,7 @@ public partial class MainViewModel : BaseViewModel
     {
         if (string.IsNullOrWhiteSpace(status)) return "Ready";
         return isCachedNotice
-            ? $"Showing cached results — {findingsCount} finding(s). Run a scan for live data."
+            ? $"Showing cached results — {ReportText.Count(findingsCount, "finding")}. Run a scan for live data."
             : status;
     }
 

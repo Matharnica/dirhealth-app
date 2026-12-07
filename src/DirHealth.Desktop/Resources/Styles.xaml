@@ -1701,10 +1701,12 @@
         </Setter>
     </Style>
 
-    <!-- DatePicker: dark field, ISO date (yyyy-MM-dd) whatever the Windows date format is. While the
-         field has keyboard focus the editable text is shown as the control formats it (culture);
-         typed ISO dates are accepted too. Outside focus an ISO copy of SelectedDate is shown. -->
+    <!-- DatePicker: dark field, ISO date (yyyy-MM-dd) whatever the Windows date format is. Language =
+         an ISO culture (comp:IsoDate, backlog 2026-12-07): the control formats and parses its text with
+         it, so the editable text under focus is ISO as well and a typed ISO date parses. Outside focus
+         an ISO copy of SelectedDate is shown (same text). -->
     <Style TargetType="DatePicker">
+        <Setter Property="Language"           Value="{x:Static comp:IsoDate.Language}" />
         <Setter Property="Foreground"         Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="Background"         Value="{DynamicResource InputBackgroundBrush}" />
         <Setter Property="BorderBrush"        Value="{DynamicResource InputBorderBrush}" />

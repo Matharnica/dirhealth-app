@@ -40,15 +40,18 @@ public class RedesignR2Tests
     public void ShellStatus_CachedResults_DoNotRepeatTheScanTime()
     {
         // wave 1 integration: the dashboard flags its cache notice explicitly (no text-prefix check)
-        var s = MainViewModel.ShellStatusFor("Last scan: 06.12.2026 14:03:11 — 13 finding(s)", isCachedNotice: true, 13);
+        var s = MainViewModel.ShellStatusFor("Last scan: 06.12.2026 14:03:11 — 13 findings", isCachedNotice: true, 13);
         Assert.DoesNotContain("06.12.2026", s);
         Assert.Contains("cached", s);
-        Assert.Contains("13 finding(s)", s);
+        Assert.Contains("13 findings.", s);
+        Assert.DoesNotContain("(s)", s);
+        // backlog 2026-12-07: a real plural, also for one finding
+        Assert.Contains("— 1 finding.", MainViewModel.ShellStatusFor("x", isCachedNotice: true, 1));
     }
 
     [Theory]
     [InlineData("Scanning Active Directory…")]
-    [InlineData("Scan complete — 13 finding(s), 1 check(s) failed")]
+    [InlineData("Scan complete — 13 findings, 1 check failed")]
     [InlineData("Scan failed: The server is not operational.")]
     public void ShellStatus_OtherMessages_PassThrough(string message) =>
         Assert.Equal(message, MainViewModel.ShellStatusFor(message, isCachedNotice: false, 13));
@@ -346,9 +349,10 @@ public partial class UiPreviewTests
             new DataQualityViewModel(null!));
     }
 
-    // 1280×800 and 1100×700 are the supported sizes; 900×600 is the window's minimum (N8) — at the
-    // minimum the sidebar scrolls, so that is where "active entry always visible" really gets tested.
-    private static readonly (int W, int H)[] ShellSizes = [(1280, 800), (1100, 700), (900, 600)];
+    // 1280×800 and 1100×700 are the supported sizes; 960×560 is the window's minimum (Polish P1,
+    // was 900×600 in N8) — at the minimum the sidebar scrolls, so that is where "active entry always
+    // visible" really gets tested.
+    private static readonly (int W, int H)[] ShellSizes = [(1280, 800), (1100, 700), (960, 560)];
 
     [Fact]
     public void Shell_SearchRunScanAndActiveEntry_Visible_AtAllSizes()
@@ -410,7 +414,7 @@ public partial class UiPreviewTests
                         CheckVisible(shell, active[0], shell, $"active entry '{label}' {w}x{h}", problems);
                     }
 
-                    if ((w, h) == (900, 600))
+                    if ((w, h) == (960, 560))
                     {
                         var sv = Find<ScrollViewer>(shell, s => s.Name == "NavScroll").Single();
                         scrolledAtMinimum = sv.ScrollableHeight > 0;
@@ -419,9 +423,9 @@ public partial class UiPreviewTests
             }
             finally { RedesignR2Tests.TryDelete(tmp); }
         });
-        // denominator: at 900×600 the list must really scroll, otherwise the "active entry" check
+        // denominator: at 960×560 the list must really scroll, otherwise the "active entry" check
         // above proved nothing about BringIntoView
-        Assert.True(scrolledAtMinimum, "sidebar does not scroll at 900×600 — the active-entry check is vacuous there");
+        Assert.True(scrolledAtMinimum, "sidebar does not scroll at 960×560 — the active-entry check is vacuous there");
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 }
