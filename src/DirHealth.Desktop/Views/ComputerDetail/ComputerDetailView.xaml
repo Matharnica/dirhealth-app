@@ -266,7 +266,7 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <comp:StatusChip Text="{Binding Level, Mode=OneWay}"
-                                                         Kind="{Binding Level, Mode=OneWay, Converter={StaticResource EventLevelTone}}" />
+                                                         Kind="{Binding Mode=OneWay, Converter={StaticResource EventLevelTone}}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>

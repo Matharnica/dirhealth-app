@@ -69,7 +69,9 @@ public partial class MainWindow : Window
 
     private void RestoreWindowState()
     {
-        var state = _windowStateStore.Load();
+        // backlog 2026-12-07: never larger than the work area (1366×768 at 125 % is only ≈1093×574)
+        var workArea = SystemParameters.WorkArea;
+        var state = WindowPlacement.Fit(_windowStateStore.Load(), workArea.Width, workArea.Height);
 
         Width  = state.Width;
         Height = state.Height;

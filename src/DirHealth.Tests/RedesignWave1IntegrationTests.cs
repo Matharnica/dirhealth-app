@@ -92,7 +92,7 @@ public class RedesignWave1IntegrationTests
         main.Dashboard.ShowCachedNotice("Results from 06.12.2026 14:03:11 — 13 finding(s)");
         Assert.True(main.Dashboard.StatusIsCachedNotice);
         Assert.Contains(nameof(MainViewModel.ShellStatus), raised);
-        Assert.StartsWith("Showing cached results — 13 finding(s)", main.ShellStatus);
+        Assert.StartsWith("Showing cached results — 13 findings.", main.ShellStatus);
         Assert.DoesNotContain("06.12.2026", main.ShellStatus);
 
         // any later status replaces the notice and passes through unchanged

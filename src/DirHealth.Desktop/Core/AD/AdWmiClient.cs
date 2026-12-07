@@ -139,15 +139,17 @@ public class AdWmiClient : IWmiClient
             var entries = new List<WmiEventLogEntry>();
             var scope = Connect(hostname);
 
+            // Filter on the numeric EventType: the Type text is localized ("Fehler" on a German server),
+            // so a Type='error' filter found nothing there (backlog 2026-12-07). Fixed values only.
             var typeFilter = severityFilter switch
             {
-                "Error"       => " AND Type='error'",
-                "Warning"     => " AND Type='warning'",
-                "Information" => " AND Type='information'",
+                "Error"       => " AND EventType=1",
+                "Warning"     => " AND EventType=2",
+                "Information" => " AND EventType=3",
                 _             => ""
             };
             var query = new ObjectQuery(
-                $"SELECT TimeGenerated, Type, SourceName, Message FROM Win32_NTLogEvent " +
+                $"SELECT TimeGenerated, Type, EventType, SourceName, Message FROM Win32_NTLogEvent " +
                 $"WHERE Logfile='{logName}'{typeFilter}");
             using var s = new ManagementObjectSearcher(scope, query);
             s.Options.ReturnImmediately = true;
@@ -162,6 +164,7 @@ public class AdWmiClient : IWmiClient
                 {
                     TimeGenerated = dt,
                     Level         = obj["Type"]?.ToString() ?? "",
+                    EventType     = obj["EventType"] is { } et ? System.Convert.ToInt32(et, System.Globalization.CultureInfo.InvariantCulture) : 0,
                     Source        = obj["SourceName"]?.ToString() ?? "",
                     Message       = obj["Message"]?.ToString()?.Split('\n')[0] ?? "",
                 });

@@ -150,8 +150,8 @@
                               Caption="{Binding EnabledCount, StringFormat='{}{0} enabled'}" IsUnavailable="{Binding HasError}" />
                 <comp:KpiTile Margin="0,0,12,0" Label="Disabled" Value="{Binding DisabledCount}"
                               Caption="accounts switched off" IsUnavailable="{Binding HasError}" />
-                <comp:KpiTile Margin="0,0,12,0" Label="Password never expires" Value="{Binding PasswordNeverExpiresCount}"
-                              Caption="no forced rotation" IsUnavailable="{Binding HasError}">
+                <comp:KpiTile Margin="0,0,12,0" Label="Pwd never expires" Value="{Binding PasswordNeverExpiresCount}"
+                              Caption="password never expires — no forced rotation" IsUnavailable="{Binding HasError}">
                     <comp:KpiTile.Style>
                         <Style TargetType="comp:KpiTile" BasedOn="{StaticResource {x:Type comp:KpiTile}}">
                             <Setter Property="Accent" Value="Warn" />
