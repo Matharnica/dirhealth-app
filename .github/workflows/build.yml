@@ -80,7 +80,7 @@ jobs:
 
       - name: Build Installer
         if: github.event_name != 'pull_request'
-        uses: Minionguyjpro/Inno-Setup-Action@0aa2e2f0ff0885d9a036b4c12521d46784d31647 # v1.2.4 (v1.3.0 breaks: "Invalid filename" in setup.iss, run 47910954842)
+        uses: Minionguyjpro/Inno-Setup-Action@36e43b836ce2c78d21787b1f7183caf85c60ba05 # v1.2.4 (v1.3.0 breaks: "Invalid filename" in setup.iss, run 47910954842)
         with:
           path: installer/setup.iss
           options: /O+ /DAppVersion=${{ steps.version.outputs.version }}
@@ -124,7 +124,7 @@ jobs:
           $hash | Out-File -FilePath "installer/Output/DirHealth-Setup-${{ needs.build.outputs.version }}.sha256" -Encoding ASCII -NoNewline
 
       - name: Create Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: |
             installer/Output/DirHealth-Setup-${{ needs.build.outputs.version }}.exe
